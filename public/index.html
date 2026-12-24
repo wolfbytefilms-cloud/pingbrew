@@ -118,6 +118,58 @@
       box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 28%, transparent), 0 6px 16px rgba(0,0,0,0.28);
       z-index: 1000 !important;
     }
+    .cs-pin-pill {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 7px;
+      border-radius: 10px;
+      border: 2px solid var(--surface);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 10.5px;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.26);
+      transition: transform 140ms ease, box-shadow 140ms ease;
+      position: relative;
+    }
+    .cs-pin-pill::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 7px;
+      height: 7px;
+      background: inherit;
+      border-right: 2px solid var(--surface);
+      border-bottom: 2px solid var(--surface);
+    }
+    .cs-pin-pill:hover { transform: scale(1.1); z-index: 900 !important; }
+    .cs-pin-pill.active {
+      transform: scale(1.16);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 32%, transparent), 0 8px 20px rgba(0,0,0,0.34);
+      z-index: 1000 !important;
+    }
+    .cs-pin-row {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .cs-pin-arrow {
+      font-size: 9px;
+      opacity: 0.88;
+      font-weight: 800;
+    }
+    .cs-pin-up {
+      font-size: 9.5px;
+      opacity: 0.92;
+      font-weight: 600;
+    }
     .leaflet-container {
       background: var(--surface-soft);
       font-family: inherit;
@@ -1067,23 +1119,36 @@
         const isSelected = c.id === state.selectedId;
         const dimmed = !filteredIds.has(c.id);
         const hasSpeed = c.avg_download_mbps !== null;
-        const size = isSelected ? 36 : (hasSpeed ? 30 : 20);
-        const inner = hasSpeed
-          ? Math.round(Number(c.avg_download_mbps))
-          : `<span style="width:6px;height:6px;border-radius:999px;background:#ffffff;opacity:0.9;"></span>`;
+        const hasUp = c.avg_upload_mbps !== null && c.avg_upload_mbps !== undefined;
 
-        const icon = L.divIcon({
-          className: '',
-          html: `<div class="cs-marker ${isSelected ? 'active' : ''}" style="width:${size}px;height:${size}px;background:${m.hex};opacity:${dimmed ? 0.25 : 1};">${inner}</div>`,
-          iconSize: [size, size],
-          iconAnchor: [size / 2, size / 2],
-        });
+        let icon;
+        let tipOffset = -14;
+        if (hasSpeed) {
+          const dl = Math.round(Number(c.avg_download_mbps));
+          const ul = hasUp ? Math.round(Number(c.avg_upload_mbps)) : '—';
+          icon = L.divIcon({
+            className: '',
+            html: `<div style="transform:translate(-50%,-100%);opacity:${dimmed ? 0.3 : 1};"><div class="cs-pin-pill ${isSelected ? 'active' : ''}" style="background:${m.hex};"><span class="cs-pin-row"><span class="cs-pin-arrow">↓</span>${dl}</span><span class="cs-pin-row cs-pin-up"><span class="cs-pin-arrow">↑</span>${ul}</span></div></div>`,
+            iconSize: [0, 0],
+            iconAnchor: [0, 0],
+          });
+          tipOffset = -44;
+        } else {
+          const size = isSelected ? 24 : 18;
+          icon = L.divIcon({
+            className: '',
+            html: `<div class="cs-marker ${isSelected ? 'active' : ''}" style="width:${size}px;height:${size}px;background:${m.hex};opacity:${dimmed ? 0.25 : 0.85};"><span style="width:5px;height:5px;border-radius:999px;background:#ffffff;opacity:0.9;"></span></div>`,
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2],
+          });
+          tipOffset = -(size / 2) - 4;
+        }
 
-        const marker = L.marker([c.lat, c.lng], { icon });
+        const marker = L.marker([c.lat, c.lng], { icon, zIndexOffset: isSelected ? 1000 : (hasSpeed ? 400 : 0) });
         const tipText = hasSpeed
-          ? `${escapeHtml(c.name)} · ${Math.round(Number(c.avg_download_mbps))} Mbps`
+          ? `${escapeHtml(c.name)} · ↓${Math.round(Number(c.avg_download_mbps))}${hasUp ? ` / ↑${Math.round(Number(c.avg_upload_mbps))}` : ''} Mbps${c.avg_ping_ms !== null ? ` · ${Math.round(c.avg_ping_ms)} ms` : ''}`
           : `${escapeHtml(c.name)} · Untested`;
-        marker.bindTooltip(tipText, { direction: 'top', offset: [0, -(size / 2) - 4], className: 'cs-tooltip' });
+        marker.bindTooltip(tipText, { direction: 'top', offset: [0, tipOffset], className: 'cs-tooltip' });
         marker.on('click', () => {
           state.selectedId = c.id;
           renderMapMarkers(filtered);
@@ -1112,13 +1177,13 @@
           </div>
           <div class="text-right shrink-0">
             ${c.avg_download_mbps !== null
-              ? `<div class="text-base font-semibold tabular leading-none" style="color:${m.color}">${Math.round(c.avg_download_mbps)}</div><div class="text-[11px] text-[var(--muted)]">Mbps</div>`
+              ? `<div class="text-sm font-bold tabular leading-tight" style="color:${m.color}">↓ ${Math.round(c.avg_download_mbps)} <span class="text-[var(--muted)] font-medium text-xs">↑ ${c.avg_upload_mbps !== null ? Math.round(c.avg_upload_mbps) : '—'}</span></div><div class="text-[10.5px] text-[var(--muted)] tabular">Mbps${c.avg_ping_ms !== null ? ` · ${Math.round(c.avg_ping_ms)} ms` : ''}</div>`
               : `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--surface-soft)] text-[var(--muted)]">Untested</span>`}
           </div>
         </div>
         <p class="text-xs text-[var(--muted)] mt-2.5">${escapeHtml(freshnessText(c))} · ${c.check_count || 0} check${c.check_count === 1 ? '' : 's'}</p>
         <div class="flex items-center gap-2 mt-3">
-          <button id="fc-details" class="flex-1 py-2 rounded-xl bg-[var(--surface-soft)] text-[var(--ink)] border border-[var(--border)] text-xs font-medium hover:opacity-85 cursor-pointer">Details</button>
+          <button id="fc-details" class="flex-1 py-2 rounded-xl bg-[var(--surface-soft)] text-[var(--ink)] border border-[var(--border)] text-xs font-medium hover:opacity-85 cursor-pointer">Details &amp; Log</button>
           <a href="${directionsUrl(c)}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-[var(--surface-soft)] text-[var(--ink)] border border-[var(--border)] text-xs font-medium hover:opacity-85">Directions</a>
           <button id="fc-test" class="flex-1 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-semibold hover:bg-[var(--accent-hover)] cursor-pointer">Log Speed</button>
         </div>
@@ -1472,6 +1537,16 @@
     }
 
     // --- Detail Modal ---
+    function formatDateTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (isNaN(d)) return '';
+      return d.toLocaleString('en-US', {
+        month: 'short', day: 'numeric', year: 'numeric',
+        hour: 'numeric', minute: '2-digit',
+      });
+    }
+
     async function openDetailModal(id) {
       const modal = document.getElementById('detail-modal');
       const content = document.getElementById('detail-content');
@@ -1485,6 +1560,51 @@
         const m = speedMeta(c.avg_download_mbps);
         const callOk = isCallReady(c);
         const openState = isOpenNow(c.hours);
+        const latest = checks && checks.length ? checks[0] : null;
+        const maxDown = checks && checks.length
+          ? Math.max(...checks.map(ch => Number(ch.download_mbps) || 0), 1)
+          : 1;
+
+        // Privacy-safe per-visitor rollup (initials or Anonymous only, never emails)
+        const visitorMap = new Map();
+        for (const ch of (checks || [])) {
+          const key = ch.contributor_display || 'Anonymous';
+          if (!visitorMap.has(key)) {
+            visitorMap.set(key, { display: key, count: 0, sumDown: 0, bestDown: 0, lastAt: ch.created_at, geoCount: 0 });
+          }
+          const v = visitorMap.get(key);
+          const dl = Number(ch.download_mbps) || 0;
+          v.count += 1;
+          v.sumDown += dl;
+          if (dl > v.bestDown) v.bestDown = dl;
+          if (ch.geo_verified) v.geoCount += 1;
+          if (!v.lastAt || new Date(ch.created_at) > new Date(v.lastAt)) v.lastAt = ch.created_at;
+        }
+        const visitors = [...visitorMap.values()].sort((a, b) => b.count - a.count || new Date(b.lastAt) - new Date(a.lastAt));
+
+        const visitorsBlock = visitors.length
+          ? `<div class="space-y-2">
+               <div class="flex items-center justify-between">
+                 <h3 class="font-semibold uppercase tracking-wider text-[10px] text-[var(--muted)]">Who's Been Here (${visitors.length} ${visitors.length === 1 ? 'person' : 'people'})</h3>
+                 <span class="text-[10px] text-[var(--subtle)]">Initials only · private</span>
+               </div>
+               <div class="flex flex-wrap gap-2">
+                 ${visitors.slice(0, 8).map(v => {
+                   const vAvg = v.sumDown / v.count;
+                   const initials = v.display === 'Anonymous' ? '?' : v.display.replace(/\./g, '').slice(0, 2).toUpperCase();
+                   return `
+                     <div class="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)]">
+                       <div class="w-7 h-7 rounded-full bg-[var(--accent)]/15 text-[var(--accent)] flex items-center justify-center text-[10px] font-bold shrink-0">${escapeHtml(initials)}</div>
+                       <div class="leading-tight">
+                         <div class="text-[11px] font-semibold text-[var(--ink)]">${escapeHtml(v.display)} <span class="font-normal text-[var(--muted)]">· ${v.count} ${v.count === 1 ? 'log' : 'logs'}</span></div>
+                         <div class="text-[10px] text-[var(--muted)] tabular">avg ↓ ${vAvg.toFixed(1)} · best ${v.bestDown.toFixed(1)} Mbps</div>
+                       </div>
+                     </div>
+                   `;
+                 }).join('')}
+               </div>
+             </div>`
+          : '';
 
         const todBlock = tod && (tod.morning || tod.midday || tod.afternoon)
           ? `<div class="rounded-xl bg-[var(--surface-soft)] p-3 space-y-2">
@@ -1493,13 +1613,15 @@
                  ${[['Morning (<11a)', tod.morning], ['Midday (11–2p)', tod.midday], ['Afternoon (2p+)', tod.afternoon]].map(([label, b]) => `
                    <div class="p-2 rounded-lg bg-[var(--surface)] border border-[var(--border)]">
                      <div class="text-[10px] text-[var(--muted)]">${label}</div>
-                     <div class="text-xs font-semibold tabular mt-0.5">${b ? `${Math.round(b.avg_download_mbps)} Mbps` : '—'}</div>
+                     <div class="text-xs font-semibold tabular mt-0.5">${b ? `↓ ${Math.round(b.avg_download_mbps)} Mbps` : '—'}</div>
                      <div class="text-[10px] text-[var(--subtle)]">${b ? `${b.count} check${b.count === 1 ? '' : 's'}` : 'No data'}</div>
                    </div>
                  `).join('')}
                </div>
              </div>`
           : '';
+
+        const latestMeta = latest ? speedMeta(latest.download_mbps) : m;
 
         content.innerHTML = `
           <div class="px-5 py-4 border-b border-[var(--border)] flex items-start justify-between gap-3">
@@ -1520,19 +1642,23 @@
           <div class="p-5 space-y-4 text-xs">
             <div class="grid grid-cols-3 gap-2.5 text-center">
               <div class="p-3 rounded-xl bg-[var(--surface-soft)]">
-                <div class="text-[var(--muted)]">Download</div>
-                <div class="text-base font-semibold tabular mt-0.5" style="color:${m.color}">${c.avg_download_mbps !== null ? `${Number(c.avg_download_mbps).toFixed(1)} Mbps` : '—'}</div>
+                <div class="text-[var(--muted)]">↓ Avg Download</div>
+                <div class="text-base font-semibold tabular mt-0.5" style="color:${m.color}">${c.avg_download_mbps !== null ? `${Number(c.avg_download_mbps).toFixed(1)}` : '—'}<span class="text-[10px] font-normal text-[var(--muted)]">${c.avg_download_mbps !== null ? ' Mbps' : ''}</span></div>
+                ${latest && checks.length > 1 ? `<div class="text-[10px] text-[var(--subtle)] tabular mt-0.5">Latest: ${Number(latest.download_mbps).toFixed(1)}</div>` : ''}
               </div>
               <div class="p-3 rounded-xl bg-[var(--surface-soft)]">
-                <div class="text-[var(--muted)]">Upload</div>
-                <div class="text-base font-semibold tabular mt-0.5">${c.avg_upload_mbps !== null ? `${Number(c.avg_upload_mbps).toFixed(1)} Mbps` : '—'}</div>
+                <div class="text-[var(--muted)]">↑ Avg Upload</div>
+                <div class="text-base font-semibold tabular mt-0.5">${c.avg_upload_mbps !== null ? `${Number(c.avg_upload_mbps).toFixed(1)}` : '—'}<span class="text-[10px] font-normal text-[var(--muted)]">${c.avg_upload_mbps !== null ? ' Mbps' : ''}</span></div>
+                ${latest && checks.length > 1 && latest.upload_mbps !== null ? `<div class="text-[10px] text-[var(--subtle)] tabular mt-0.5">Latest: ${Number(latest.upload_mbps).toFixed(1)}</div>` : ''}
               </div>
               <div class="p-3 rounded-xl bg-[var(--surface-soft)]">
                 <div class="text-[var(--muted)]">Ping</div>
-                <div class="text-base font-semibold tabular mt-0.5">${c.avg_ping_ms !== null ? `${Math.round(c.avg_ping_ms)} ms` : '—'}</div>
+                <div class="text-base font-semibold tabular mt-0.5">${c.avg_ping_ms !== null ? `${Math.round(c.avg_ping_ms)}` : '—'}<span class="text-[10px] font-normal text-[var(--muted)]">${c.avg_ping_ms !== null ? ' ms' : ''}</span></div>
+                ${latest && checks.length > 1 && latest.ping_ms !== null ? `<div class="text-[10px] text-[var(--subtle)] tabular mt-0.5">Latest: ${Math.round(latest.ping_ms)} ms</div>` : ''}
               </div>
             </div>
 
+            ${visitorsBlock}
             ${todBlock}
 
             <div class="grid grid-cols-2 gap-2">
@@ -1544,7 +1670,7 @@
               <div class="p-3 rounded-xl bg-[var(--surface-soft)]">
                 <div class="text-[var(--muted)]">Freshness</div>
                 <div class="font-semibold mt-0.5">${escapeHtml(freshnessText(c))}</div>
-                <div class="text-[var(--muted)] tabular mt-0.5">${c.check_count || 0} check${c.check_count === 1 ? '' : 's'}</div>
+                <div class="text-[var(--muted)] tabular mt-0.5">${c.check_count || 0} check${c.check_count === 1 ? '' : 's'} total</div>
               </div>
             </div>
 
@@ -1554,21 +1680,48 @@
               <button id="detail-qr-btn" type="button" class="py-2 rounded-xl bg-[var(--surface-soft)] text-[var(--ink)] border border-[var(--border)] font-medium hover:opacity-85 cursor-pointer">Print QR Card</button>
             </div>
 
-            <div class="space-y-2">
-              <h3 class="font-semibold uppercase tracking-wider text-[var(--muted)]">Recent Speed Checks</h3>
-              ${checks.length ? checks.map(ch => `
-                <div class="p-3 rounded-xl bg-[var(--surface-soft)] space-y-1">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="font-semibold">${escapeHtml(ch.contributor_display)}${ch.geo_verified ? ' · Geo-verified' : ''}</span>
-                    <span class="text-[var(--muted)] tabular">${formatShortDate(ch.created_at) || ''}</span>
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="font-semibold uppercase tracking-wider text-[10px] text-[var(--muted)]">Speed History Log (${checks.length})</h3>
+                ${latest ? `<span class="text-[10px] tabular" style="color:${latestMeta.color}">Latest ↓ ${Number(latest.download_mbps).toFixed(1)} Mbps</span>` : ''}
+              </div>
+              ${checks.length ? `<div class="space-y-2">${checks.map((ch, idx) => {
+                const cm = speedMeta(ch.download_mbps);
+                const pct = Math.max(6, Math.round(((Number(ch.download_mbps) || 0) / maxDown) * 100));
+                const srcLabel = ch.source === 'screenshot_upload' ? 'Screenshot' : 'Built-in';
+                const initials = ch.contributor_display === 'Anonymous' ? '?' : (ch.contributor_display || '?').replace(/\./g, '').slice(0, 2).toUpperCase();
+                return `
+                  <div class="p-3 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 text-white" style="background:${cm.hex}">${escapeHtml(initials)}</div>
+                        <span class="font-semibold truncate">${escapeHtml(ch.contributor_display || 'Anonymous')}</span>
+                        ${idx === 0 ? `<span class="px-1.5 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[9.5px] font-semibold text-[var(--ink)]">Latest</span>` : ''}
+                        ${ch.geo_verified ? `<span class="px-1.5 py-0.5 rounded bg-[var(--fast-top)]/15 text-[var(--fast-top)] text-[9.5px] font-semibold">Geo</span>` : ''}
+                      </div>
+                      <div class="text-right shrink-0">
+                        <span class="text-[10.5px] text-[var(--muted)] tabular">${escapeHtml(formatDateTime(ch.created_at) || formatShortDate(ch.created_at) || '')}</span>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-3 tabular">
+                      <div class="flex items-baseline gap-3">
+                        <span class="text-sm font-bold" style="color:${cm.color}">↓ ${Number(ch.download_mbps).toFixed(1)} <span class="text-[10px] font-normal text-[var(--muted)]">Mbps</span></span>
+                        <span class="text-xs font-semibold text-[var(--ink)]">↑ ${ch.upload_mbps !== null ? Number(ch.upload_mbps).toFixed(1) : '—'}</span>
+                        <span class="text-[11px] text-[var(--muted)]">${ch.ping_ms !== null ? `${Math.round(ch.ping_ms)} ms` : '—'}</span>
+                      </div>
+                      <span class="px-1.5 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[9.5px] text-[var(--muted)]">${srcLabel}</span>
+                    </div>
+
+                    <div class="h-1.5 rounded-full bg-[var(--surface)] overflow-hidden">
+                      <div class="h-full rounded-full" style="width:${pct}%;background:${cm.hex};"></div>
+                    </div>
+
+                    ${ch.note ? `<p class="text-[11px] text-[var(--muted)]">${escapeHtml(ch.note)}</p>` : ''}
+                    ${ch.screenshot_key ? `<a href="/api/screenshots/${encodeURIComponent(ch.screenshot_key)}" target="_blank" rel="noopener" class="inline-block text-[11px] text-[var(--accent)] font-medium hover:underline">View uploaded screenshot →</a>` : ''}
                   </div>
-                  <div class="tabular font-medium">
-                    ${Number(ch.download_mbps).toFixed(1)} Mbps down${ch.upload_mbps !== null ? ` · ${Number(ch.upload_mbps).toFixed(1)} up` : ''}${ch.ping_ms !== null ? ` · ${Math.round(ch.ping_ms)} ms` : ''}
-                  </div>
-                  ${ch.note ? `<p class="text-[var(--muted)]">${escapeHtml(ch.note)}</p>` : ''}
-                  ${ch.screenshot_key ? `<a href="/api/screenshots/${encodeURIComponent(ch.screenshot_key)}" target="_blank" rel="noopener" class="text-[var(--accent)] font-medium hover:underline">View screenshot →</a>` : ''}
-                </div>
-              `).join('') : `
+                `;
+              }).join('')}</div>` : `
                 <div class="p-5 rounded-xl border border-dashed border-[var(--border-strong)] text-center text-[var(--muted)]">
                   No real speed checks yet. Be the first to test this café's Wi-Fi!
                 </div>
@@ -1664,59 +1817,153 @@
       phaseEl.classList.add('pulse');
       verdictEl.classList.add('hidden');
 
+      // Prefer Cloudflare's nearby global edge (CORS-enabled, PoPs in SD/LA/SF) so ping
+      // and multi-stream throughput closely match Speedtest.net / Fast.com.
+      let useEdge = true;
+      let pingUrl = (i) => `https://speed.cloudflare.com/__down?bytes=0&t=${Date.now()}-${i}`;
+      let downUrl = (bytes, i) => `https://speed.cloudflare.com/__down?bytes=${bytes}&t=${Date.now()}-${i}`;
+      let upUrl = () => `https://speed.cloudflare.com/__up?t=${Date.now()}-${Math.random()}`;
+
       try {
-        phaseEl.textContent = 'Measuring ping & jitter…';
-        bar.style.width = '18%';
+        // 1. Ping & jitter (6 samples, drop first cold TCP/TLS handshake)
+        phaseEl.textContent = 'Measuring ping & jitter (nearby edge)…';
+        bar.style.width = '12%';
         const pings = [];
-        for (let i = 0; i < 5; i++) {
-          const t0 = performance.now();
-          await fetch(`/api/speedtest/ping?t=${Date.now()}-${i}`, { cache: 'no-store' });
-          pings.push(performance.now() - t0);
+        try {
+          for (let i = 0; i < 6; i++) {
+            const t0 = performance.now();
+            const r = await fetch(pingUrl(i), { cache: 'no-store' });
+            if (!r.ok) throw new Error('Edge unavailable');
+            await r.arrayBuffer();
+            pings.push(performance.now() - t0);
+          }
+        } catch {
+          useEdge = false;
+          pingUrl = (i) => `/api/speedtest/ping?t=${Date.now()}-${i}`;
+          downUrl = (bytes) => `/api/speedtest/download?bytes=${bytes}&t=${Date.now()}`;
+          upUrl = () => '/api/speedtest/upload';
+          pings.length = 0;
+          phaseEl.textContent = 'Measuring ping & jitter…';
+          for (let i = 0; i < 5; i++) {
+            const t0 = performance.now();
+            await fetch(pingUrl(i), { cache: 'no-store' });
+            pings.push(performance.now() - t0);
+          }
         }
-        const sorted = [...pings].sort((a, b) => a - b);
-        const pingMs = Math.round(sorted[2]);
+        const warmPings = pings.length > 2 ? pings.slice(1) : pings;
+        const sorted = [...warmPings].sort((a, b) => a - b);
+        const pingMs = Math.round(sorted[Math.floor(sorted.length / 2)]);
         let diffSum = 0;
-        for (let i = 1; i < pings.length; i++) diffSum += Math.abs(pings[i] - pings[i - 1]);
-        const jitterMs = Math.round(diffSum / Math.max(1, pings.length - 1));
+        for (let i = 1; i < warmPings.length; i++) diffSum += Math.abs(warmPings[i] - warmPings[i - 1]);
+        const jitterMs = Math.round(diffSum / Math.max(1, warmPings.length - 1));
         document.getElementById('st-ping').textContent = `${pingMs} ms`;
         document.getElementById('st-jitter').textContent = `${jitterMs} ms`;
 
-        phaseEl.textContent = 'Measuring download speed (4 MB)…';
-        bar.style.width = '45%';
-        const dlStart = performance.now();
-        const dlRes = await fetch(`/api/speedtest/download?bytes=4194304&t=${Date.now()}`, { cache: 'no-store' });
-        const reader = dlRes.body.getReader();
-        let received = 0;
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          received += value.byteLength;
-          const secs = Math.max(0.05, (performance.now() - dlStart) / 1000);
-          const liveMbps = (received * 8) / (secs * 1_000_000);
-          mainNum.textContent = liveMbps.toFixed(1);
-          document.getElementById('st-down').textContent = `${liveMbps.toFixed(1)}`;
-          bar.style.width = `${Math.min(78, 30 + (received / 4194304) * 48)}%`;
-        }
-        const dlSecs = Math.max(0.05, (performance.now() - dlStart) / 1000);
-        const downMbps = Math.round(((received * 8) / (dlSecs * 1_000_000)) * 10) / 10;
-        document.getElementById('st-down').textContent = `${downMbps}`;
+        // 2. Download: warm up TCP/TLS first, then measure steady-state multi-stream throughput
+        phaseEl.textContent = useEdge ? 'Measuring download (multi-stream)…' : 'Measuring download…';
+        bar.style.width = '28%';
+        let downMbps = 0;
+        if (useEdge) {
+          // Warm-up (excluded from measurement)
+          try {
+            const w = await fetch(downUrl(500_000, 'w'), { cache: 'no-store' });
+            await w.arrayBuffer();
+          } catch {}
 
-        phaseEl.textContent = 'Measuring upload speed (1.5 MB)…';
-        bar.style.width = '88%';
-        const upBytes = 1_500_000;
-        const payload = new Uint8Array(upBytes);
-        for (let i = 0; i < upBytes; i += 65536) crypto.getRandomValues(payload.subarray(i, Math.min(upBytes, i + 65536)));
-        const ulStart = performance.now();
-        const ulRes = await fetch('/api/speedtest/upload', { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: payload });
-        if (!ulRes.ok) throw new Error('Upload test failed');
-        const ulSecs = Math.max(0.05, (performance.now() - ulStart) / 1000);
-        const upMbps = Math.round(((upBytes * 8) / (ulSecs * 1_000_000)) * 10) / 10;
+          const STREAMS = 4;
+          const STREAM_BYTES = 8_000_000;
+          const MAX_MS = 5000;
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), MAX_MS);
+          let received = 0;
+          let firstByteAt = null;
+          const tFallback = performance.now();
+
+          const tasks = Array.from({ length: STREAMS }, async (_, idx) => {
+            try {
+              const res = await fetch(downUrl(STREAM_BYTES, idx), { cache: 'no-store', signal: controller.signal });
+              if (!res.ok || !res.body) return;
+              const reader = res.body.getReader();
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                if (firstByteAt === null) firstByteAt = performance.now();
+                received += value.byteLength;
+                const secs = Math.max(0.05, (performance.now() - firstByteAt) / 1000);
+                const liveMbps = (received * 8) / (secs * 1_000_000);
+                mainNum.textContent = liveMbps.toFixed(1);
+                document.getElementById('st-down').textContent = liveMbps.toFixed(1);
+                bar.style.width = `${Math.min(72, 28 + Math.min(1, received / (STREAMS * STREAM_BYTES)) * 44)}%`;
+              }
+            } catch (e) {
+              if (e?.name !== 'AbortError') throw e;
+            }
+          });
+          await Promise.allSettled(tasks);
+          clearTimeout(timer);
+          const dlSecs = Math.max(0.05, (performance.now() - (firstByteAt ?? tFallback)) / 1000);
+          downMbps = Math.round(((received * 8) / (dlSecs * 1_000_000)) * 10) / 10;
+        } else {
+          const dlRes = await fetch(downUrl(4_194_304, 0), { cache: 'no-store' });
+          const reader = dlRes.body.getReader();
+          let received = 0;
+          let firstByteAt = null;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (firstByteAt === null) firstByteAt = performance.now();
+            received += value.byteLength;
+            const secs = Math.max(0.05, (performance.now() - firstByteAt) / 1000);
+            const liveMbps = (received * 8) / (secs * 1_000_000);
+            mainNum.textContent = liveMbps.toFixed(1);
+            document.getElementById('st-down').textContent = liveMbps.toFixed(1);
+            bar.style.width = `${Math.min(72, 28 + (received / 4_194_304) * 44)}%`;
+          }
+          const dlSecs = Math.max(0.05, (performance.now() - (firstByteAt ?? performance.now())) / 1000);
+          downMbps = Math.round(((received * 8) / (dlSecs * 1_000_000)) * 10) / 10;
+        }
+        document.getElementById('st-down').textContent = `${downMbps}`;
+        mainNum.textContent = `${downMbps}`;
+
+        // 3. Upload: warm up, then parallel POSTs for accurate upstream throughput
+        phaseEl.textContent = useEdge ? 'Measuring upload (multi-stream)…' : 'Measuring upload…';
+        bar.style.width = '82%';
+        const makePayload = (size) => {
+          const buf = new Uint8Array(size);
+          for (let i = 0; i < size; i += 65536) crypto.getRandomValues(buf.subarray(i, Math.min(size, i + 65536)));
+          return buf;
+        };
+        let upMbps = 0;
+        if (useEdge) {
+          try {
+            await fetch(upUrl(), { method: 'POST', body: makePayload(131_072) });
+          } catch {}
+          const UP_STREAMS = 2;
+          const UP_BYTES = 2_500_000;
+          const payloads = Array.from({ length: UP_STREAMS }, () => makePayload(UP_BYTES));
+          const ulStart = performance.now();
+          const results = await Promise.allSettled(
+            payloads.map(p => fetch(upUrl(), { method: 'POST', body: p, cache: 'no-store' }))
+          );
+          const okCount = results.filter(r => r.status === 'fulfilled' && r.value.ok).length;
+          if (!okCount) throw new Error('Upload test failed');
+          const ulSecs = Math.max(0.05, (performance.now() - ulStart) / 1000);
+          upMbps = Math.round(((okCount * UP_BYTES * 8) / (ulSecs * 1_000_000)) * 10) / 10;
+        } else {
+          const upBytes = 1_500_000;
+          const payload = makePayload(upBytes);
+          const ulStart = performance.now();
+          const ulRes = await fetch(upUrl(), { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: payload });
+          if (!ulRes.ok) throw new Error('Upload test failed');
+          const ulSecs = Math.max(0.05, (performance.now() - ulStart) / 1000);
+          upMbps = Math.round(((upBytes * 8) / (ulSecs * 1_000_000)) * 10) / 10;
+        }
         document.getElementById('st-up').textContent = `${upMbps}`;
 
         bar.style.width = '100%';
         mainNum.textContent = `${downMbps}`;
         phaseEl.classList.remove('pulse');
-        phaseEl.textContent = 'Complete — ready to submit';
+        phaseEl.textContent = useEdge ? 'Complete (via nearby edge server) — ready to submit' : 'Complete — ready to submit';
         const isZoom = downMbps >= 50 && upMbps >= 15 && pingMs <= 45;
         verdictEl.textContent = isZoom ? 'Zoom-safe & 4K ready' : (downMbps >= 25 ? 'Good for remote work & HD video' : 'Best for light browsing & docs');
         verdictEl.style.color = isZoom ? 'var(--fast-top)' : (downMbps >= 25 ? 'var(--fast-mid)' : 'var(--fast-low)');
@@ -1749,7 +1996,70 @@
       r.readAsDataURL(file);
     }
 
-    // Lazy-loaded client-side OCR (Tesseract.js) for Fast.com / Speedtest.net screenshots
+    // Smart layout-aware OCR parser for Speedtest.net & Fast.com screenshots
+    function parseSpeedtestText(raw) {
+      if (!raw) return { down: null, up: null, ping: null };
+      // Normalize OCR numbers safely: keep thousands separators (1,200 -> 1200) and decimal commas (39,0 -> 39.0)
+      const norm = raw
+        .replace(/\b(\d{1,3}),(\d{3})\b/g, '$1$2')
+        .replace(/\b(\d+),(\d{1,2})\b/g, '$1.$2')
+        // Strip Test IDs and clock times so they are never mistaken for speeds
+        .replace(/test\s*id[\s:]*\d+/gi, ' ')
+        .replace(/\b\d{1,2}:\d{2}\b/g, ' ');
+
+      const lines = norm.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const isMBps = /\bMB\/s\b/i.test(norm) && !/\bMbps\b/i.test(norm);
+      const toMbps = (val) => {
+        const n = Number(val);
+        if (!Number.isFinite(n) || n <= 0 || n > 2000) return null;
+        return Math.round((isMBps ? n * 8 : n) * 10) / 10;
+      };
+
+      let down = null, up = null, ping = null;
+
+      // 1. Speedtest.net side-by-side header ("Download   Upload" followed by "245   39.0")
+      for (let i = 0; i < lines.length; i++) {
+        if (/download/i.test(lines[i]) && /upload/i.test(lines[i])) {
+          for (let j = i + 1; j <= Math.min(i + 3, lines.length - 1); j++) {
+            const nums = [...lines[j].matchAll(/(\d+(?:\.\d+)?)/g)].map(m => Number(m[1])).filter(n => n > 0 && n <= 2000);
+            if (nums.length >= 2) {
+              down = toMbps(nums[0]);
+              up = toMbps(nums[1]);
+              break;
+            }
+          }
+          if (down !== null && up !== null) break;
+        }
+      }
+
+      // 2. Separate stacked lines ("Download" -> next number, "Upload" -> next number)
+      if (down === null) {
+        const dlBlock = norm.match(/download(?:\s*mbps|\s*mb\/s)?[^\d]{0,18}(\d+(?:\.\d+)?)/i)
+          || norm.match(/(\d+(?:\.\d+)?)\s*(?:mbps|mb\/s)/i);
+        if (dlBlock) down = toMbps(dlBlock[1]);
+      }
+      if (up === null) {
+        const ulBlock = norm.match(/upload(?:\s*mbps|\s*mb\/s)?[^\d]{0,18}(\d+(?:\.\d+)?)/i);
+        if (ulBlock) {
+          const cand = toMbps(ulBlock[1]);
+          // Guard against accidentally grabbing the download number when headers share a line
+          if (cand !== null && cand !== down) up = cand;
+        }
+      }
+
+      // 3. Ping: handle both "Ping ms 17" (Speedtest.net) and "17 ms" (Fast.com)
+      const pingBefore = norm.match(/(?:ping|latency)\s*ms[^\d]{0,16}(\d+(?:\.\d+)?)/i);
+      const pingAfter = norm.match(/(?:ping|latency)[^\d]{0,16}(\d+(?:\.\d+)?)\s*ms/i)
+        || norm.match(/(\d+(?:\.\d+)?)\s*ms\b/i);
+      const pMatch = pingBefore || pingAfter;
+      if (pMatch) {
+        const p = Math.round(Number(pMatch[1]));
+        if (Number.isFinite(p) && p > 0 && p < 2000) ping = p;
+      }
+
+      return { down, up, ping };
+    }
+
     async function runScreenshotOCR() {
       if (!state.screenshotDataUrl) return;
       const btn = document.getElementById('ocr-scan-btn');
@@ -1766,17 +2076,21 @@
             document.head.appendChild(s);
           });
         }
-        status.textContent = 'Reading image…';
+        status.textContent = 'Reading screenshot…';
         const res = await window.Tesseract.recognize(state.screenshotDataUrl, 'eng');
-        const txt = (res?.data?.text || '').replace(/,/g, '.');
-        const dlMatch = txt.match(/download[\s\S]{0,24}?(\d+(?:\.\d+)?)/i) || txt.match(/(\d+(?:\.\d+)?)\s*(?:mbps|mb\/s)/i);
-        const ulMatch = txt.match(/upload[\s\S]{0,24}?(\d+(?:\.\d+)?)/i);
-        const pingMatch = txt.match(/(?:ping|latency)[\s\S]{0,20}?(\d+(?:\.\d+)?)\s*ms/i) || txt.match(/(\d+)\s*ms/i);
+        const { down, up, ping } = parseSpeedtestText(res?.data?.text || '');
         let found = 0;
-        if (dlMatch) { document.getElementById('ss-down').value = dlMatch[1]; found++; }
-        if (ulMatch) { document.getElementById('ss-up').value = ulMatch[1]; found++; }
-        if (pingMatch) { document.getElementById('ss-ping').value = Math.round(Number(pingMatch[1])); found++; }
-        status.textContent = found ? `Filled ${found} field${found === 1 ? '' : 's'} — please double-check.` : 'Could not detect numbers — type them below.';
+        if (down !== null) { document.getElementById('ss-down').value = down; found++; }
+        if (up !== null) { document.getElementById('ss-up').value = up; found++; }
+        if (ping !== null) { document.getElementById('ss-ping').value = ping; found++; }
+        const parts = [
+          down !== null ? `↓ ${down}` : null,
+          up !== null ? `↑ ${up}` : null,
+          ping !== null ? `${ping} ms` : null,
+        ].filter(Boolean).join(' · ');
+        status.textContent = found
+          ? `Detected ${parts} — confirm below before saving.`
+          : 'Could not detect numbers — type them below.';
       } catch (err) {
         status.textContent = 'Scan failed — enter numbers manually.';
       } finally {
