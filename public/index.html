@@ -475,32 +475,43 @@
           </div>
 
           <div id="panel-builtin" class="rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] p-4 space-y-3">
-            <div class="flex items-center justify-between gap-4">
-              <div>
-                <div class="flex items-baseline gap-1.5">
-                  <span id="st-main-num" class="text-3xl font-semibold tabular tracking-tight">0.0</span>
-                  <span class="text-xs text-[var(--muted)] font-medium">Mbps</span>
-                </div>
-                <div id="st-phase" class="text-xs text-[var(--muted)] mt-0.5">Ready when you're on the café's Wi-Fi</div>
-              </div>
+            <div class="flex items-center justify-between gap-3">
+              <div id="st-phase" class="text-xs text-[var(--muted)] font-medium min-w-0 truncate">Ready when you're on the café's Wi-Fi</div>
               <button id="run-real-test-btn" type="button"
-                class="px-4 py-2.5 rounded-xl bg-[var(--ink)] text-[var(--surface)] text-xs font-semibold hover:opacity-90 transition cursor-pointer shrink-0">
+                class="px-4 py-2 rounded-xl bg-[var(--ink)] text-[var(--surface)] text-xs font-semibold hover:opacity-90 transition cursor-pointer shrink-0">
                 Run Test
               </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div id="st-down-card" class="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-3 text-center transition">
+                <div class="text-[11px] font-medium text-[var(--muted)]">↓ Download</div>
+                <div class="flex items-baseline justify-center gap-1 mt-0.5">
+                  <span id="st-main-num" class="text-2xl font-bold tabular tracking-tight">0.0</span>
+                  <span class="text-[10px] text-[var(--muted)] font-medium">Mbps</span>
+                </div>
+                <div id="st-down" class="hidden">—</div>
+              </div>
+              <div id="st-up-card" class="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-3 text-center transition">
+                <div class="text-[11px] font-medium text-[var(--muted)]">↑ Upload</div>
+                <div class="flex items-baseline justify-center gap-1 mt-0.5">
+                  <span id="st-up-num" class="text-2xl font-bold tabular tracking-tight">—</span>
+                  <span class="text-[10px] text-[var(--muted)] font-medium">Mbps</span>
+                </div>
+                <div id="st-up" class="hidden">—</div>
+              </div>
             </div>
 
             <div class="h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
               <div id="st-bar" class="h-full bg-[var(--accent)] rounded-full transition-all duration-150" style="width: 0%"></div>
             </div>
 
-            <div class="grid grid-cols-4 gap-2 text-center text-xs pt-1">
-              <div><div class="text-[var(--muted)]">Down</div><div id="st-down" class="font-semibold tabular mt-0.5">—</div></div>
-              <div><div class="text-[var(--muted)]">Up</div><div id="st-up" class="font-semibold tabular mt-0.5">—</div></div>
-              <div><div class="text-[var(--muted)]">Ping</div><div id="st-ping" class="font-semibold tabular mt-0.5">—</div></div>
-              <div><div class="text-[var(--muted)]">Jitter</div><div id="st-jitter" class="font-semibold tabular mt-0.5">—</div></div>
+            <div class="flex items-center justify-center gap-6 text-xs pt-0.5">
+              <div><span class="text-[var(--muted)]">Ping </span><span id="st-ping" class="font-semibold tabular">—</span></div>
+              <div><span class="text-[var(--muted)]">Jitter </span><span id="st-jitter" class="font-semibold tabular">—</span></div>
             </div>
 
-            <div id="st-verdict" class="hidden text-xs font-medium text-center pt-1"></div>
+            <div id="st-verdict" class="hidden text-xs font-medium text-center pt-0.5"></div>
           </div>
 
           <div id="panel-screenshot" class="hidden space-y-3">
@@ -1779,6 +1790,9 @@
       state.screenshotDataUrl = null;
       document.getElementById('geo-status').classList.add('hidden');
       document.getElementById('st-main-num').textContent = '0.0';
+      document.getElementById('st-up-num').textContent = '—';
+      document.getElementById('st-down-card').style.borderColor = '';
+      document.getElementById('st-up-card').style.borderColor = '';
       document.getElementById('st-phase').textContent = "Ready when you're on the café's Wi-Fi";
       document.getElementById('st-bar').style.width = '0%';
       document.getElementById('st-down').textContent = '—';
@@ -1809,6 +1823,9 @@
       const btn = document.getElementById('run-real-test-btn');
       const phaseEl = document.getElementById('st-phase');
       const mainNum = document.getElementById('st-main-num');
+      const upNum = document.getElementById('st-up-num');
+      const downCard = document.getElementById('st-down-card');
+      const upCard = document.getElementById('st-up-card');
       const bar = document.getElementById('st-bar');
       const verdictEl = document.getElementById('st-verdict');
 
@@ -1816,6 +1833,10 @@
       btn.textContent = 'Testing…';
       phaseEl.classList.add('pulse');
       verdictEl.classList.add('hidden');
+      mainNum.textContent = '0.0';
+      upNum.textContent = '—';
+      downCard.style.borderColor = '';
+      upCard.style.borderColor = '';
 
       // Prefer Cloudflare's nearby global edge (CORS-enabled, PoPs in SD/LA/SF) so ping
       // and multi-stream throughput closely match Speedtest.net / Fast.com.
@@ -1860,11 +1881,12 @@
         document.getElementById('st-jitter').textContent = `${jitterMs} ms`;
 
         // 2. Download: warm up TCP/TLS first, then measure steady-state multi-stream throughput
-        phaseEl.textContent = useEdge ? 'Measuring download (multi-stream)…' : 'Measuring download…';
-        bar.style.width = '28%';
+        phaseEl.textContent = useEdge ? 'Measuring download…' : 'Measuring download…';
+        downCard.style.borderColor = 'var(--accent)';
+        upCard.style.borderColor = '';
+        bar.style.width = '24%';
         let downMbps = 0;
         if (useEdge) {
-          // Warm-up (excluded from measurement)
           try {
             const w = await fetch(downUrl(500_000, 'w'), { cache: 'no-store' });
             await w.arrayBuffer();
@@ -1893,7 +1915,7 @@
                 const liveMbps = (received * 8) / (secs * 1_000_000);
                 mainNum.textContent = liveMbps.toFixed(1);
                 document.getElementById('st-down').textContent = liveMbps.toFixed(1);
-                bar.style.width = `${Math.min(72, 28 + Math.min(1, received / (STREAMS * STREAM_BYTES)) * 44)}%`;
+                bar.style.width = `${Math.min(62, 24 + Math.min(1, received / (STREAMS * STREAM_BYTES)) * 38)}%`;
               }
             } catch (e) {
               if (e?.name !== 'AbortError') throw e;
@@ -1917,22 +1939,47 @@
             const liveMbps = (received * 8) / (secs * 1_000_000);
             mainNum.textContent = liveMbps.toFixed(1);
             document.getElementById('st-down').textContent = liveMbps.toFixed(1);
-            bar.style.width = `${Math.min(72, 28 + (received / 4_194_304) * 44)}%`;
+            bar.style.width = `${Math.min(62, 24 + (received / 4_194_304) * 38)}%`;
           }
           const dlSecs = Math.max(0.05, (performance.now() - (firstByteAt ?? performance.now())) / 1000);
           downMbps = Math.round(((received * 8) / (dlSecs * 1_000_000)) * 10) / 10;
         }
         document.getElementById('st-down').textContent = `${downMbps}`;
-        mainNum.textContent = `${downMbps}`;
+        mainNum.textContent = downMbps.toFixed(1);
 
-        // 3. Upload: warm up, then parallel POSTs for accurate upstream throughput
-        phaseEl.textContent = useEdge ? 'Measuring upload (multi-stream)…' : 'Measuring upload…';
-        bar.style.width = '82%';
+        // 3. Upload: warm up, then parallel XHR POSTs so the user watches Upload Mbps tick up live
+        phaseEl.textContent = 'Measuring upload…';
+        downCard.style.borderColor = '';
+        upCard.style.borderColor = 'var(--accent)';
+        upNum.textContent = '0.0';
+        bar.style.width = '66%';
         const makePayload = (size) => {
           const buf = new Uint8Array(size);
           for (let i = 0; i < size; i += 65536) crypto.getRandomValues(buf.subarray(i, Math.min(size, i + 65536)));
           return buf;
         };
+        const uploadStreamXHR = (url, body, onBytes) => new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', url, true);
+          let lastLoaded = 0;
+          xhr.upload.onprogress = (ev) => {
+            if (ev.loaded > lastLoaded) {
+              onBytes(ev.loaded - lastLoaded);
+              lastLoaded = ev.loaded;
+            }
+          };
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              if (body.byteLength > lastLoaded) onBytes(body.byteLength - lastLoaded);
+              resolve(true);
+            } else {
+              reject(new Error(`Upload HTTP ${xhr.status}`));
+            }
+          };
+          xhr.onerror = () => reject(new Error('Upload network error'));
+          xhr.send(body);
+        });
+
         let upMbps = 0;
         if (useEdge) {
           try {
@@ -1940,30 +1987,48 @@
           } catch {}
           const UP_STREAMS = 2;
           const UP_BYTES = 2_500_000;
+          const totalUp = UP_STREAMS * UP_BYTES;
           const payloads = Array.from({ length: UP_STREAMS }, () => makePayload(UP_BYTES));
+          let uploaded = 0;
           const ulStart = performance.now();
-          const results = await Promise.allSettled(
-            payloads.map(p => fetch(upUrl(), { method: 'POST', body: p, cache: 'no-store' }))
-          );
-          const okCount = results.filter(r => r.status === 'fulfilled' && r.value.ok).length;
+          const onBytes = (delta) => {
+            uploaded += delta;
+            const secs = Math.max(0.05, (performance.now() - ulStart) / 1000);
+            const liveUp = (uploaded * 8) / (secs * 1_000_000);
+            upNum.textContent = liveUp.toFixed(1);
+            document.getElementById('st-up').textContent = liveUp.toFixed(1);
+            bar.style.width = `${Math.min(98, 66 + (uploaded / totalUp) * 32)}%`;
+          };
+          const results = await Promise.allSettled(payloads.map(p => uploadStreamXHR(upUrl(), p, onBytes)));
+          const okCount = results.filter(r => r.status === 'fulfilled').length;
           if (!okCount) throw new Error('Upload test failed');
           const ulSecs = Math.max(0.05, (performance.now() - ulStart) / 1000);
           upMbps = Math.round(((okCount * UP_BYTES * 8) / (ulSecs * 1_000_000)) * 10) / 10;
         } else {
           const upBytes = 1_500_000;
           const payload = makePayload(upBytes);
+          let uploaded = 0;
           const ulStart = performance.now();
-          const ulRes = await fetch(upUrl(), { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: payload });
-          if (!ulRes.ok) throw new Error('Upload test failed');
+          await uploadStreamXHR(upUrl(), payload, (delta) => {
+            uploaded += delta;
+            const secs = Math.max(0.05, (performance.now() - ulStart) / 1000);
+            const liveUp = (uploaded * 8) / (secs * 1_000_000);
+            upNum.textContent = liveUp.toFixed(1);
+            document.getElementById('st-up').textContent = liveUp.toFixed(1);
+            bar.style.width = `${Math.min(98, 66 + (uploaded / upBytes) * 32)}%`;
+          });
           const ulSecs = Math.max(0.05, (performance.now() - ulStart) / 1000);
           upMbps = Math.round(((upBytes * 8) / (ulSecs * 1_000_000)) * 10) / 10;
         }
         document.getElementById('st-up').textContent = `${upMbps}`;
+        upNum.textContent = upMbps.toFixed(1);
+        downCard.style.borderColor = '';
+        upCard.style.borderColor = '';
 
         bar.style.width = '100%';
-        mainNum.textContent = `${downMbps}`;
+        mainNum.textContent = downMbps.toFixed(1);
         phaseEl.classList.remove('pulse');
-        phaseEl.textContent = useEdge ? 'Complete (via nearby edge server) — ready to submit' : 'Complete — ready to submit';
+        phaseEl.textContent = useEdge ? 'Complete (nearby edge) — ready to submit' : 'Complete — ready to submit';
         const isZoom = downMbps >= 50 && upMbps >= 15 && pingMs <= 45;
         verdictEl.textContent = isZoom ? 'Zoom-safe & 4K ready' : (downMbps >= 25 ? 'Good for remote work & HD video' : 'Best for light browsing & docs');
         verdictEl.style.color = isZoom ? 'var(--fast-top)' : (downMbps >= 25 ? 'var(--fast-mid)' : 'var(--fast-low)');
@@ -1971,6 +2036,8 @@
 
         state.measured = { download_mbps: downMbps, upload_mbps: upMbps, ping_ms: pingMs };
       } catch (err) {
+        downCard.style.borderColor = '';
+        upCard.style.borderColor = '';
         phaseEl.classList.remove('pulse');
         phaseEl.textContent = 'Test failed — try again';
         showToast(`Speed test error: ${err.message}`);
@@ -2512,6 +2579,7 @@
       if (d.measured && d.measured.download_mbps) {
         state.measured = d.measured;
         document.getElementById('st-main-num').textContent = `${d.measured.download_mbps}`;
+        document.getElementById('st-up-num').textContent = d.measured.upload_mbps !== null ? `${d.measured.upload_mbps}` : '—';
         document.getElementById('st-down').textContent = `${d.measured.download_mbps}`;
         document.getElementById('st-up').textContent = d.measured.upload_mbps !== null ? `${d.measured.upload_mbps}` : '—';
         document.getElementById('st-ping').textContent = d.measured.ping_ms !== null ? `${d.measured.ping_ms} ms` : '—';
