@@ -622,12 +622,36 @@
       window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
     }
 
-    // --- Real Interactive Leaflet Map ---
-    function tileUrl() {
+    // --- Real Interactive Leaflet Map (Key-Free Esri Canvas) ---
+    function tileConfig() {
       const isDark = document.documentElement.classList.contains('dark');
-      return isDark
-        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+      if (isDark) {
+        return {
+          base: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+          labels: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+        };
+      }
+      return {
+        base: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+        labels: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+      };
+    }
+
+    let labelsLayer = null;
+
+    function applyMapLayers() {
+      if (!map) return;
+      if (tileLayer) map.removeLayer(tileLayer);
+      if (labelsLayer) map.removeLayer(labelsLayer);
+      const urls = tileConfig();
+      tileLayer = L.tileLayer(urls.base, {
+        attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+        maxZoom: 16,
+      }).addTo(map);
+      labelsLayer = L.tileLayer(urls.labels, {
+        maxZoom: 16,
+        opacity: 0.9,
+      }).addTo(map);
     }
 
     function initMap() {
@@ -636,24 +660,14 @@
         return;
       }
       const c = CITY_CENTERS[state.city];
-      map = L.map('map', { zoomControl: false, scrollWheelZoom: true }).setView([c.lat, c.lng], c.zoom);
+      map = L.map('map', { zoomControl: false, scrollWheelZoom: true, maxZoom: 16 }).setView([c.lat, c.lng], c.zoom);
       L.control.zoom({ position: 'bottomright' }).addTo(map);
-      tileLayer = L.tileLayer(tileUrl(), {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
-        subdomains: 'abcd',
-        maxZoom: 19,
-      }).addTo(map);
+      applyMapLayers();
       markersLayer = L.layerGroup().addTo(map);
     }
 
     function refreshTileTheme() {
-      if (!map || !tileLayer) return;
-      map.removeLayer(tileLayer);
-      tileLayer = L.tileLayer(tileUrl(), {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
-        subdomains: 'abcd',
-        maxZoom: 19,
-      }).addTo(map);
+      applyMapLayers();
     }
 
     function flyToCity(city) {
