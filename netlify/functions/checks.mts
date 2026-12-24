@@ -1,12 +1,22 @@
 import type { Config, Context } from "@netlify/functions";
+import { getUser } from "@netlify/identity";
 import { getDatabase } from "@netlify/database";
 import { getStore } from "@netlify/blobs";
 import { jsonError, parseDataUrlImage, sanitizeEmail, toInitials } from "./lib/helpers.mts";
 
 const db = getDatabase();
 
+async function safeGetUser() {
+  try {
+    return await getUser();
+  } catch {
+    return null;
+  }
+}
+
 export default async (req: Request, _context: Context) => {
   try {
+    const authUser = await safeGetUser();
     const body = await req.json();
     const cafeId = String(body.cafe_id ?? "").trim();
     const source = body.source === "screenshot_upload" ? "screenshot_upload" : "built_in_test";
@@ -20,8 +30,9 @@ export default async (req: Request, _context: Context) => {
     const note = body.note ? String(body.note).trim().slice(0, 280) : null;
     const geoVerified = Boolean(body.geo_verified);
 
-    const contributorName = body.contributor_name ? String(body.contributor_name).trim().slice(0, 80) : null;
-    const contributorEmailPrivate = sanitizeEmail(body.contributor_email);
+    const authName = (authUser as { user_metadata?: { full_name?: string } } | null)?.user_metadata?.full_name ?? null;
+    const contributorName = body.contributor_name ? String(body.contributor_name).trim().slice(0, 80) : authName;
+    const contributorEmailPrivate = sanitizeEmail(body.contributor_email) ?? sanitizeEmail(authUser?.email);
     const contributorDisplay = toInitials(contributorName, contributorEmailPrivate);
 
     if (!cafeId) return jsonError("Missing cafe_id", 400);
@@ -69,14 +80,15 @@ export default async (req: Request, _context: Context) => {
 
       const insertRes = await client.query(
         `INSERT INTO speed_checks (
-          id, cafe_id, source, download_mbps, upload_mbps, ping_ms,
+          id, cafe_id, user_id, source, download_mbps, upload_mbps, ping_ms,
           screenshot_key, contributor_email_private, contributor_display, note, geo_verified
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
         RETURNING id, cafe_id, source, download_mbps, upload_mbps, ping_ms, screenshot_key, contributor_display, note, geo_verified, created_at`,
         [
           checkId,
           cafeId,
+          authUser?.id ?? null,
           source,
           Math.round(download * 10) / 10,
           upload === null ? null : Math.round(upload * 10) / 10,

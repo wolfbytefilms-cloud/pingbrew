@@ -221,6 +221,11 @@
 
       <!-- Actions -->
       <div class="flex items-center gap-2 shrink-0">
+        <button id="header-auth-btn" type="button"
+          class="inline-flex px-3 py-2 rounded-full text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-soft)] transition cursor-pointer whitespace-nowrap">
+          Sign in
+        </button>
+
         <button id="header-plans-btn" type="button"
           class="hidden lg:inline-flex px-3 py-2 rounded-full text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-soft)] transition cursor-pointer">
           Plans
@@ -732,6 +737,71 @@
               Claim Your Café
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account / Saved History Modal (Netlify Identity: Google + Email) -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-[1260] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px] p-0 sm:p-4" role="dialog" aria-modal="true">
+    <div class="w-full sm:max-w-md max-h-[88dvh] overflow-y-auto thin-scroll bg-[var(--surface)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl shadow-2xl modal-in safe-modal-bottom">
+      <div class="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
+        <div>
+          <h2 id="auth-modal-title" class="text-base font-semibold">Sign in to CafeSpeed</h2>
+          <p class="text-xs text-[var(--muted)] mt-0.5">Save your speed tests, drafts &amp; location pings across devices.</p>
+        </div>
+        <button id="close-auth-btn" type="button" class="p-1.5 rounded-lg text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-soft)] cursor-pointer" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Signed-out View -->
+      <div id="auth-guest-view" class="p-5 space-y-4 text-xs">
+        <button id="google-auth-btn" type="button"
+          class="w-full py-2.5 px-4 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--ink)] font-semibold hover:opacity-85 transition cursor-pointer flex items-center justify-center gap-2">
+          <span>Continue with Google</span>
+        </button>
+
+        <div class="flex items-center gap-2 text-[var(--subtle)]">
+          <div class="flex-1 h-px bg-[var(--border)]"></div>
+          <span>or email</span>
+          <div class="flex-1 h-px bg-[var(--border)]"></div>
+        </div>
+
+        <div class="grid grid-cols-2 p-0.5 rounded-lg bg-[var(--surface-soft)] border border-[var(--border)]">
+          <button id="auth-tab-login" type="button" class="py-1.5 rounded-md font-semibold bg-[var(--surface)] text-[var(--ink)] shadow-sm cursor-pointer">Log in</button>
+          <button id="auth-tab-signup" type="button" class="py-1.5 rounded-md font-medium text-[var(--muted)] cursor-pointer">Create account</button>
+        </div>
+
+        <form id="auth-form" class="space-y-2.5">
+          <input id="auth-name" type="text" placeholder="Your name (for initials credit)" class="hidden w-full px-3 py-2.5 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-sm text-[var(--ink)]" />
+          <input required id="auth-email" type="email" placeholder="Email address" class="w-full px-3 py-2.5 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-sm text-[var(--ink)]" />
+          <input required id="auth-password" type="password" minlength="6" placeholder="Password (6+ chars)" class="w-full px-3 py-2.5 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-sm text-[var(--ink)]" />
+          <button id="auth-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-semibold hover:bg-[var(--accent-hover)] cursor-pointer">
+            Log in
+          </button>
+        </form>
+        <p id="auth-msg" class="text-[11px] text-[var(--muted)]"></p>
+      </div>
+
+      <!-- Signed-in View -->
+      <div id="auth-user-view" class="hidden p-5 space-y-4 text-xs">
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--surface-soft)]">
+          <div class="min-w-0">
+            <div id="auth-user-name" class="font-semibold text-sm truncate"></div>
+            <div id="auth-user-email" class="text-[var(--muted)] truncate"></div>
+          </div>
+          <button id="auth-logout-btn" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] font-semibold cursor-pointer shrink-0">Sign out</button>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="font-semibold uppercase tracking-wider text-[var(--muted)]">Your Saved Speed Tests</h3>
+          <div id="auth-checks-list" class="space-y-2"></div>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="font-semibold uppercase tracking-wider text-[var(--muted)]">Your Location Pings</h3>
+          <div id="auth-pings-list" class="space-y-1.5"></div>
         </div>
       </div>
     </div>
@@ -1945,12 +2015,273 @@
       }
     });
 
-    ['detail-modal', 'log-modal', 'add-cafe-modal', 'share-modal', 'qr-modal', 'claim-modal', 'plans-modal'].forEach(mid => {
+    // --- Persistent Session Key + Draft Autosave (Never lose a speed test on Back/refresh) ---
+    const SESSION_KEY = (() => {
+      try {
+        let k = localStorage.getItem('cafespeed_session_key');
+        if (!k) {
+          k = (crypto.randomUUID ? crypto.randomUUID() : `cs-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+          localStorage.setItem('cafespeed_session_key', k);
+        }
+        return k;
+      } catch {
+        return `cs-${Date.now()}`;
+      }
+    })();
+
+    let currentAccount = null;
+    let authMode = 'login';
+    let _draftTimer = null;
+
+    function collectDraft() {
+      return {
+        cafe_id: document.getElementById('log-cafe-select')?.value || null,
+        step_data: {
+          mode: state.logMode,
+          measured: state.measured,
+          ss_down: document.getElementById('ss-down')?.value || '',
+          ss_up: document.getElementById('ss-up')?.value || '',
+          ss_ping: document.getElementById('ss-ping')?.value || '',
+          outlets: document.getElementById('log-outlets')?.value || '',
+          call_friendly: document.getElementById('log-call')?.value || '',
+          wifi_access: document.getElementById('log-wifi-access')?.value || '',
+          wifi_note: document.getElementById('log-wifi-note')?.value || '',
+          note: document.getElementById('log-note')?.value || '',
+          name: document.getElementById('log-name')?.value || '',
+          email: document.getElementById('log-email')?.value || '',
+          geo_verified: state.geoVerified,
+        },
+      };
+    }
+
+    function scheduleDraftSave() {
+      const draft = collectDraft();
+      try { localStorage.setItem('cafespeed_draft', JSON.stringify(draft)); } catch {}
+      clearTimeout(_draftTimer);
+      _draftTimer = setTimeout(() => {
+        fetch('/api/draft', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ session_key: SESSION_KEY, ...draft }),
+        }).catch(() => {});
+      }, 600);
+    }
+
+    function applyDraft(draft) {
+      if (!draft || !draft.step_data) return;
+      const d = draft.step_data;
+      if (draft.cafe_id && state.cafes.find(c => c.id === draft.cafe_id)) {
+        document.getElementById('log-cafe-select').value = draft.cafe_id;
+      }
+      if (d.outlets) document.getElementById('log-outlets').value = d.outlets;
+      if (d.call_friendly) document.getElementById('log-call').value = d.call_friendly;
+      if (d.wifi_access) document.getElementById('log-wifi-access').value = d.wifi_access;
+      if (d.wifi_note) document.getElementById('log-wifi-note').value = d.wifi_note;
+      if (d.note) document.getElementById('log-note').value = d.note;
+      if (d.name) document.getElementById('log-name').value = d.name;
+      if (d.email) document.getElementById('log-email').value = d.email;
+      if (d.ss_down) document.getElementById('ss-down').value = d.ss_down;
+      if (d.ss_up) document.getElementById('ss-up').value = d.ss_up;
+      if (d.ss_ping) document.getElementById('ss-ping').value = d.ss_ping;
+      if (d.measured && d.measured.download_mbps) {
+        state.measured = d.measured;
+        document.getElementById('st-main-num').textContent = `${d.measured.download_mbps}`;
+        document.getElementById('st-down').textContent = `${d.measured.download_mbps}`;
+        document.getElementById('st-up').textContent = d.measured.upload_mbps !== null ? `${d.measured.upload_mbps}` : '—';
+        document.getElementById('st-ping').textContent = d.measured.ping_ms !== null ? `${d.measured.ping_ms} ms` : '—';
+        document.getElementById('st-phase').textContent = 'Restored unsaved speed test';
+      }
+      state.geoVerified = Boolean(d.geo_verified);
+      updateCreditPreview();
+    }
+
+    // Record exact location ping privately whenever user allows location
+    const _origGetCurrentPos = navigator.geolocation?.getCurrentPosition?.bind(navigator.geolocation);
+    if (_origGetCurrentPos) {
+      navigator.geolocation.getCurrentPosition = (success, error, options) => {
+        return _origGetCurrentPos(pos => {
+          try {
+            const { latitude, longitude, accuracy } = pos.coords;
+            let best = null, bestDist = Infinity;
+            for (const c of state.cafes) {
+              if (typeof c.lat === 'number' && typeof c.lng === 'number') {
+                const d = haversineMeters(latitude, longitude, c.lat, c.lng);
+                if (d < bestDist) { bestDist = d; best = c; }
+              }
+            }
+            fetch('/api/location-ping', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({
+                session_key: SESSION_KEY,
+                lat: latitude,
+                lng: longitude,
+                accuracy_m: accuracy ?? null,
+                matched_cafe_id: best?.id ?? null,
+                distance_m: Number.isFinite(bestDist) ? Math.round(bestDist) : null,
+              }),
+            }).catch(() => {});
+          } catch {}
+          if (typeof success === 'function') success(pos);
+        }, error, options);
+      };
+    }
+
+    // Autosave form inputs inside Log Speed modal
+    ['log-cafe-select', 'ss-down', 'ss-up', 'ss-ping', 'log-outlets', 'log-call', 'log-wifi-access', 'log-wifi-note', 'log-note', 'log-name', 'log-email']
+      .forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', scheduleDraftSave);
+        if (el) el.addEventListener('change', scheduleDraftSave);
+      });
+
+    // Clear draft when a check successfully saves
+    const _origSubmitBtn = document.getElementById('submit-check-btn');
+    _origSubmitBtn.addEventListener('click', () => {
+      setTimeout(() => {
+        if (document.getElementById('log-modal').classList.contains('hidden')) {
+          try { localStorage.removeItem('cafespeed_draft'); } catch {}
+          fetch(`/api/draft?session_key=${encodeURIComponent(SESSION_KEY)}`, { method: 'DELETE' }).catch(() => {});
+        }
+      }, 900);
+    });
+
+    // Restore local/server draft whenever Log Speed opens
+    const _origOpenLog = openLogModal;
+    openLogModal = function(preselectId) {
+      _origOpenLog(preselectId);
+      if (currentAccount?.user) {
+        if (!document.getElementById('log-name').value && currentAccount.user.name) document.getElementById('log-name').value = currentAccount.user.name;
+        if (!document.getElementById('log-email').value && currentAccount.user.email) document.getElementById('log-email').value = currentAccount.user.email;
+        updateCreditPreview();
+      }
+      try {
+        const local = JSON.parse(localStorage.getItem('cafespeed_draft') || 'null');
+        if (local) applyDraft(local);
+      } catch {}
+      fetch(`/api/draft?session_key=${encodeURIComponent(SESSION_KEY)}`, { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(d => { if (d?.draft) applyDraft(d.draft); })
+        .catch(() => {});
+    };
+
+    // --- Account Modal & Saved History ---
+    function setAuthTab(mode) {
+      authMode = mode;
+      const loginTab = document.getElementById('auth-tab-login');
+      const signupTab = document.getElementById('auth-tab-signup');
+      const nameInput = document.getElementById('auth-name');
+      const submitBtn = document.getElementById('auth-submit-btn');
+      if (mode === 'signup') {
+        signupTab.className = 'py-1.5 rounded-md font-semibold bg-[var(--surface)] text-[var(--ink)] shadow-sm cursor-pointer';
+        loginTab.className = 'py-1.5 rounded-md font-medium text-[var(--muted)] cursor-pointer';
+        nameInput.classList.remove('hidden');
+        submitBtn.textContent = 'Create account';
+      } else {
+        loginTab.className = 'py-1.5 rounded-md font-semibold bg-[var(--surface)] text-[var(--ink)] shadow-sm cursor-pointer';
+        signupTab.className = 'py-1.5 rounded-md font-medium text-[var(--muted)] cursor-pointer';
+        nameInput.classList.add('hidden');
+        submitBtn.textContent = 'Log in';
+      }
+    }
+
+    function renderAccountUI(data) {
+      currentAccount = data;
+      const hdrBtn = document.getElementById('header-auth-btn');
+      const guestView = document.getElementById('auth-guest-view');
+      const userView = document.getElementById('auth-user-view');
+      const title = document.getElementById('auth-modal-title');
+
+      if (data && data.user) {
+        const display = data.user.name || (data.user.email ? data.user.email.split('@')[0] : 'Account');
+        hdrBtn.textContent = toInitialsPreview(data.user.name, data.user.email);
+        title.textContent = 'Your Account';
+        guestView.classList.add('hidden');
+        userView.classList.remove('hidden');
+        document.getElementById('auth-user-name').textContent = display;
+        document.getElementById('auth-user-email').textContent = data.user.email || '';
+
+        const cList = document.getElementById('auth-checks-list');
+        cList.innerHTML = data.checks?.length
+          ? data.checks.map(ch => `
+              <div class="p-2.5 rounded-xl bg-[var(--surface-soft)]">
+                <div class="font-semibold">${escapeHtml(ch.cafe_name)}</div>
+                <div class="tabular text-[var(--muted)] mt-0.5">${Number(ch.download_mbps).toFixed(1)} Mbps down · ${formatShortDate(ch.created_at) || ''}</div>
+              </div>
+            `).join('')
+          : `<div class="text-[var(--muted)]">No saved speed checks yet.</div>`;
+
+        const pList = document.getElementById('auth-pings-list');
+        pList.innerHTML = data.pings?.length
+          ? data.pings.map(p => `
+              <div class="p-2 rounded-lg bg-[var(--surface-soft)] flex items-center justify-between gap-2">
+                <span class="truncate">${escapeHtml(p.matched_cafe_name || `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`)}</span>
+                <span class="text-[var(--muted)] tabular shrink-0">${formatShortDate(p.created_at) || ''}</span>
+              </div>
+            `).join('')
+          : `<div class="text-[var(--muted)]">No location pings recorded yet.</div>`;
+      } else {
+        hdrBtn.textContent = 'Sign in';
+        title.textContent = 'Sign in to CafeSpeed';
+        guestView.classList.remove('hidden');
+        userView.classList.add('hidden');
+      }
+    }
+
+    async function loadAccount() {
+      try {
+        const res = await fetch('/api/me', { cache: 'no-store' });
+        if (res.ok) renderAccountUI(await res.json());
+      } catch {}
+    }
+
+    document.getElementById('header-auth-btn').addEventListener('click', () => {
+      document.getElementById('auth-modal').classList.remove('hidden');
+      loadAccount();
+    });
+    document.getElementById('close-auth-btn').addEventListener('click', () => document.getElementById('auth-modal').classList.add('hidden'));
+    document.getElementById('auth-tab-login').addEventListener('click', () => setAuthTab('login'));
+    document.getElementById('auth-tab-signup').addEventListener('click', () => setAuthTab('signup'));
+
+    document.getElementById('google-auth-btn').addEventListener('click', () => {
+      window.location.href = '/.netlify/identity/authorize?provider=google';
+    });
+
+    document.getElementById('auth-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const msgEl = document.getElementById('auth-msg');
+      msgEl.textContent = 'Working…';
+      try {
+        const res = await fetch(`/api/auth/${authMode}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('auth-name').value.trim() || null,
+            email: document.getElementById('auth-email').value.trim(),
+            password: document.getElementById('auth-password').value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        msgEl.textContent = data.message || 'Signed in!';
+        await loadAccount();
+      } catch (err) {
+        msgEl.textContent = err.message;
+      }
+    });
+
+    document.getElementById('auth-logout-btn').addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+      renderAccountUI(null);
+      showToast('Signed out');
+    });
+
+    ['detail-modal', 'log-modal', 'add-cafe-modal', 'share-modal', 'qr-modal', 'claim-modal', 'plans-modal', 'auth-modal'].forEach(mid => {
       const m = document.getElementById(mid);
       m.addEventListener('click', e => { if (e.target === m) m.classList.add('hidden'); });
     });
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') ['detail-modal', 'log-modal', 'add-cafe-modal', 'share-modal', 'qr-modal', 'claim-modal', 'plans-modal'].forEach(mid => document.getElementById(mid).classList.add('hidden'));
+      if (e.key === 'Escape') ['detail-modal', 'log-modal', 'add-cafe-modal', 'share-modal', 'qr-modal', 'claim-modal', 'plans-modal', 'auth-modal'].forEach(mid => document.getElementById(mid).classList.add('hidden'));
     });
 
     // Theme
@@ -1969,6 +2300,7 @@
     initMap();
     renderControls();
     loadCafes();
+    loadAccount();
   </script>
 </body>
 </html>
