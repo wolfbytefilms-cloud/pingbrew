@@ -188,9 +188,11 @@
     .pulse { animation: pulseOp 1.1s ease-in-out infinite; }
   </style>
   <script>
-    // Optional drop-in hook if you later switch tiles/places to Google Maps API
+    // Optional drop-in hooks for Google Maps API & Stripe Payment Links
     window.CAFESPEED_CONFIG = {
       googleMapsApiKey: "",
+      proStripeUrl: "",
+      cafeStripeUrl: "",
     };
   </script>
 </head>
@@ -219,6 +221,11 @@
 
       <!-- Actions -->
       <div class="flex items-center gap-2 shrink-0">
+        <button id="header-plans-btn" type="button"
+          class="hidden lg:inline-flex px-3 py-2 rounded-full text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-soft)] transition cursor-pointer">
+          Plans
+        </button>
+
         <button id="header-near-me-btn" type="button" title="Find nearest coffee shop using your location"
           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-soft)] transition cursor-pointer">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -316,8 +323,11 @@
 
       <!-- Minimal Honest Data Footnote -->
       <div class="px-4 py-2.5 safe-bottom-pad border-t border-[var(--border)] bg-[var(--surface-soft)]/60 text-[11px] text-[var(--muted)] flex items-center justify-between gap-2 shrink-0">
-        <span>Real shops · Real speeds only · Emails stay private</span>
-        <span id="total-checks-label" class="tabular font-medium">0 checks</span>
+        <span class="truncate">Real speeds only · Emails stay private</span>
+        <div class="flex items-center gap-3 shrink-0">
+          <button id="footer-plans-btn" type="button" class="font-semibold text-[var(--accent)] hover:underline cursor-pointer">Plans</button>
+          <span id="total-checks-label" class="tabular font-medium">0 checks</span>
+        </div>
       </div>
     </aside>
 
@@ -649,6 +659,81 @@
           Submit Claim Request
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- Plans Modal (CafeSpeed Pro $5/mo + Verified Fast Wi-Fi for Cafes $29/mo) -->
+  <div id="plans-modal" class="hidden fixed inset-0 z-[1250] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px] p-0 sm:p-4" role="dialog" aria-modal="true">
+    <div class="w-full sm:max-w-2xl max-h-[90dvh] overflow-y-auto thin-scroll bg-[var(--surface)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl shadow-2xl modal-in safe-modal-bottom">
+      <div class="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-semibold">CafeSpeed Plans</h2>
+          <p class="text-xs text-[var(--muted)] mt-0.5">San Francisco &amp; Pacific Beach are always free.</p>
+        </div>
+        <button id="close-plans-btn" type="button" class="p-1.5 rounded-lg text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-soft)] cursor-pointer" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <!-- Remote Worker Membership -->
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)] p-4 flex flex-col gap-3">
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">Remote Workers</div>
+            <div class="flex items-baseline gap-1 mt-1">
+              <span class="text-2xl font-bold tabular">$5</span>
+              <span class="text-[var(--muted)]">/ month</span>
+            </div>
+            <div class="font-semibold text-sm mt-0.5">CafeSpeed Pro</div>
+          </div>
+          <ul class="space-y-1.5 text-[var(--muted)] flex-1">
+            <li>• Unlock more cities (LA, NYC, Austin, Seattle, Portland, Miami, Denver)</li>
+            <li>• Peak-hour reliability alerts</li>
+            <li>• Saved favorites &amp; city guides</li>
+            <li>• Keep SF &amp; Pacific Beach free forever</li>
+          </ul>
+          <form id="pro-waitlist-form" class="space-y-2 pt-2 border-t border-[var(--border)]">
+            <select id="pro-city" aria-label="Vote for next city" class="w-full px-3 py-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-[var(--ink)]">
+              <option value="Los Angeles">Vote next city: Los Angeles</option>
+              <option value="New York City">Vote next city: New York City</option>
+              <option value="Austin">Vote next city: Austin</option>
+              <option value="Seattle">Vote next city: Seattle</option>
+              <option value="Portland">Vote next city: Portland</option>
+              <option value="Miami">Vote next city: Miami</option>
+              <option value="Denver">Vote next city: Denver</option>
+            </select>
+            <input required id="pro-email" type="email" placeholder="Your email for early access"
+              class="w-full px-3 py-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-[var(--ink)] placeholder:text-[var(--subtle)]" />
+            <button id="pro-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold hover:bg-[var(--accent-hover)] cursor-pointer">
+              Join Pro Waitlist ($5/mo)
+            </button>
+          </form>
+        </div>
+
+        <!-- For Cafes -->
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-col gap-3">
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--fast-top)]">For Coffee Shops</div>
+            <div class="flex items-baseline gap-1 mt-1">
+              <span class="text-2xl font-bold tabular">$29</span>
+              <span class="text-[var(--muted)]">/ month</span>
+            </div>
+            <div class="font-semibold text-sm mt-0.5">Verified Fast Wi-Fi</div>
+          </div>
+          <ul class="space-y-1.5 text-[var(--muted)] flex-1">
+            <li>• Official <strong>Verified</strong> badge on your listing</li>
+            <li>• Pin login instructions, outlets &amp; quiet hours</li>
+            <li>• Featured placement in your neighborhood</li>
+            <li>• Printable QR table card for your counter</li>
+          </ul>
+          <div class="space-y-2 pt-2 border-t border-[var(--border)]">
+            <select id="plans-cafe-select" aria-label="Choose your cafe" class="w-full px-3 py-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-[var(--ink)]"></select>
+            <button id="plans-claim-btn" type="button" class="w-full py-2.5 rounded-xl bg-[var(--ink)] text-[var(--surface)] font-semibold hover:opacity-90 cursor-pointer">
+              Claim Your Café
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1806,12 +1891,66 @@
       }
     });
 
-    ['detail-modal', 'log-modal', 'add-cafe-modal', 'share-modal', 'qr-modal', 'claim-modal'].forEach(mid => {
+    // Plans modal (CafeSpeed Pro $5/mo + For Cafes $29/mo)
+    function openPlansModal() {
+      const sel = document.getElementById('plans-cafe-select');
+      const ordered = [...state.cafes].sort((a, b) => a.city.localeCompare(b.city) || a.name.localeCompare(b.name));
+      sel.innerHTML = ordered.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${escapeHtml(c.neighborhood)})</option>`).join('');
+      if (state.selectedId) sel.value = state.selectedId;
+      document.getElementById('plans-modal').classList.remove('hidden');
+    }
+    document.getElementById('header-plans-btn').addEventListener('click', openPlansModal);
+    document.getElementById('footer-plans-btn').addEventListener('click', openPlansModal);
+    document.getElementById('close-plans-btn').addEventListener('click', () => document.getElementById('plans-modal').classList.add('hidden'));
+
+    document.getElementById('plans-claim-btn').addEventListener('click', () => {
+      if (window.CAFESPEED_CONFIG?.cafeStripeUrl) {
+        window.open(window.CAFESPEED_CONFIG.cafeStripeUrl, '_blank', 'noopener');
+        return;
+      }
+      const cafeId = document.getElementById('plans-cafe-select').value;
+      const cafe = state.cafes.find(c => c.id === cafeId);
+      document.getElementById('plans-modal').classList.add('hidden');
+      if (cafe) openClaimModal(cafe);
+    });
+
+    document.getElementById('pro-waitlist-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (window.CAFESPEED_CONFIG?.proStripeUrl) {
+        window.open(window.CAFESPEED_CONFIG.proStripeUrl, '_blank', 'noopener');
+        return;
+      }
+      const btn = document.getElementById('pro-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Joining…';
+      try {
+        const res = await fetch('/api/pro-waitlist', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('pro-email').value.trim(),
+            requested_city: document.getElementById('pro-city').value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        e.target.reset();
+        document.getElementById('plans-modal').classList.add('hidden');
+        showToast(data.message || "You're on the Pro waitlist!");
+      } catch (err) {
+        showToast(`Could not join: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Join Pro Waitlist ($5/mo)';
+      }
+    });
+
+    ['detail-modal', 'log-modal', 'add-cafe-modal', 'share-modal', 'qr-modal', 'claim-modal', 'plans-modal'].forEach(mid => {
       const m = document.getElementById(mid);
       m.addEventListener('click', e => { if (e.target === m) m.classList.add('hidden'); });
     });
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') ['detail-modal', 'log-modal', 'add-cafe-modal', 'share-modal', 'qr-modal', 'claim-modal'].forEach(mid => document.getElementById(mid).classList.add('hidden'));
+      if (e.key === 'Escape') ['detail-modal', 'log-modal', 'add-cafe-modal', 'share-modal', 'qr-modal', 'claim-modal', 'plans-modal'].forEach(mid => document.getElementById(mid).classList.add('hidden'));
     });
 
     // Theme
