@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PingBrew — Coffee Shop Wi-Fi Speeds (PB & SF Marina)</title>
+  <meta name="description" content="Coffee shop Wi-Fi speed radar starting in Pacific Beach (San Diego) and SF Marina District. Find fast, Zoom-safe cafés with verified speeds, outlets, and vibes." />
+  <meta property="og:title" content="PingBrew — Coffee Shop Wi-Fi Speeds (PB & SF Marina)" />
+  <meta property="og:description" content="Interactive map and rankings of coffee shop Wi-Fi speeds in Pacific Beach (SD) and the Marina District (SF)." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230ea5e9' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.55a11 11 0 0 1 14.08 0'/%3E%3Cpath d='M1.42 9a16 16 0 0 1 21.16 0'/%3E%3Cpath d='M8.53 16.11a6 6 0 0 1 6.95 0'/%3E%3Ccircle cx='12' cy='20' r='1.2' fill='%230ea5e9'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f6f7f9;
+      --content: #ffffff;
+      --card: #ffffff;
+      --card-border: #e5e7eb;
+      --border: #dfe3ea;
+      --foreground: #0f172a;
+      --muted-foreground: #5b6577;
+      --placeholder: #8a94a6;
+      --primary: #0f62fe;
+      --primary-foreground: #ffffff;
+      --secondary: #eef1f5;
+      --secondary-foreground: #1e293b;
+      --success: #0d9488;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-2: #2563eb;
+      --chart-4: #ea580c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not(.light) {
+        --background: #0b0f17;
+        --content: #111827;
+        --card: #131a26;
+        --card-border: #243044;
+        --border: #283449;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --placeholder: #64748b;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #1b2434;
+        --secondary-foreground: #e2e8f0;
+        --success: #10b981;
+        --warning: #f59e0b;
+        --error: #ef4444;
+        --chart-2: #60a5fa;
+        --chart-4: #fb923c;
+      }
+    }
+    html.dark {
+      --background: #0b0f17;
+      --content: #111827;
+      --card: #131a26;
+      --card-border: #243044;
+      --border: #283449;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --placeholder: #64748b;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --secondary: #1b2434;
+      --secondary-foreground: #e2e8f0;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --chart-2: #60a5fa;
+      --chart-4: #fb923c;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .map-pin { transition: transform 150ms cubic-bezier(.2,.8,.2,1), filter 150ms ease; cursor: pointer; transform-origin: center; }
+    .map-pin:hover, .map-pin.active { filter: drop-shadow(0 4px 10px rgba(0,0,0,0.28)); }
+    .cafe-card { transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease; }
+    .cafe-card:hover { transform: translateY(-1px); }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlide 180ms ease-out; }
+    @keyframes gaugePulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+    .pulse-text { animation: gaugePulse 1.1s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-[var(--card)]/95 backdrop-blur border-b border-[var(--border)]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0 shadow-sm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+            <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+            <circle cx="12" cy="20" r="1.2" fill="currentColor" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">PingBrew</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)]">
+              Sample Demo Data
+            </span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">Coffee shop Wi-Fi speeds · Verified by remote workers</p>
+        </div>
+      </div>
+
+      <!-- City Switcher -->
+      <div class="flex items-center gap-2">
+        <div class="inline-flex p-1 rounded-xl bg-[var(--secondary)] border border-[var(--card-border)]" role="tablist" aria-label="Select neighborhood">
+          <button id="city-pb" role="tab" aria-selected="true"
+            class="city-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer">
+            Pacific Beach, SD
+          </button>
+          <button id="city-marina" role="tab" aria-selected="false"
+            class="city-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer">
+            SF Marina District
+          </button>
+        </div>
+        <button id="theme-toggle-btn" title="Toggle light / dark mode" aria-label="Toggle theme"
+          class="p-2 rounded-xl border border-[var(--card-border)] bg-[var(--secondary)] text-[var(--foreground)] hover:opacity-85 transition cursor-pointer shrink-0">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+        <button id="open-speedtest-btn"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer whitespace-nowrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 14l4-4" />
+            <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+          </svg>
+          <span class="hidden sm:inline">Speed Test</span>
+          <span class="sm:hidden">Test</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-4">
+    <!-- Neighborhood Summary KPIs -->
+    <section id="kpi-strip" class="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Neighborhood Wi-Fi summary"></section>
+
+    <!-- Search, Filters, Sort -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5">
+      <div class="flex flex-col sm:flex-row gap-2.5 sm:items-center justify-between">
+        <div class="relative flex-1 min-w-0">
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+          </svg>
+          <input id="search-input" type="search" placeholder="Search coffee shops or streets (e.g. Garnet, Chestnut)..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-xs sm:text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <label for="sort-select" class="text-xs text-[var(--muted-foreground)] whitespace-nowrap">Sort by</label>
+          <select id="sort-select"
+            class="px-2.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-xs font-medium text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40 cursor-pointer">
+            <option value="download">Fastest Download</option>
+            <option value="upload">Best Upload (Zoom)</option>
+            <option value="ping">Lowest Ping</option>
+            <option value="workScore">Best Work Score</option>
+            <option value="tests">Most Tested</option>
+          </select>
+          <button id="open-add-btn"
+            class="px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer whitespace-nowrap">
+            + Log Spot
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Pills -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-thin" id="filter-chips" role="group" aria-label="Filter coffee shops">
+        <button data-filter="all" class="filter-chip px-3 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap cursor-pointer">All Spots</button>
+        <button data-filter="zoom" class="filter-chip px-3 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap cursor-pointer">Zoom-Safe (50+ Down / 15+ Up)</button>
+        <button data-filter="fast" class="filter-chip px-3 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap cursor-pointer">100+ Mbps Blazing</button>
+        <button data-filter="outlets" class="filter-chip px-3 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap cursor-pointer">Good Outlets</button>
+        <button data-filter="openwifi" class="filter-chip px-3 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap cursor-pointer">Free / No Login</button>
+        <button data-filter="quiet" class="filter-chip px-3 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap cursor-pointer">Quiet Vibe</button>
+        <button data-filter="patio" class="filter-chip px-3 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap cursor-pointer">Outdoor Patio</button>
+      </div>
+    </section>
+
+    <!-- Mobile View Toggle -->
+    <div class="flex lg:hidden items-center gap-2">
+      <button id="mobile-view-map" class="flex-1 py-2 rounded-xl text-xs font-semibold border border-[var(--card-border)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Map View</button>
+      <button id="mobile-view-list" class="flex-1 py-2 rounded-xl text-xs font-semibold border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer">List View</button>
+    </div>
+
+    <!-- Main Split Workspace: Map + Ranked List -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Interactive SVG Street Map -->
+      <div id="map-panel" class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden lg:sticky lg:top-[76px]">
+        <div class="px-4 py-2.5 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="map-title" class="text-sm font-semibold">Pacific Beach, San Diego</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Click any pin to inspect speed stats, hourly trends & recent tests</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--success)]"></span>Fast (75+)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--warning)]"></span>Solid (25–74)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--error)]"></span>Spotty (&lt;25)</span>
+          </div>
+        </div>
+
+        <div class="relative w-full aspect-[16/11] bg-[var(--background)] overflow-hidden" id="map-stage">
+          <svg id="city-map-svg" viewBox="0 0 800 550" class="w-full h-full block" role="img" aria-label="Interactive neighborhood coffee shop Wi-Fi map"></svg>
+          <!-- Hover tooltip -->
+          <div id="map-tooltip" class="hidden pointer-events-none absolute z-20 px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-lg text-xs max-w-[220px]"></div>
+        </div>
+
+        <!-- Quick Selected Bar beneath map -->
+        <div id="selected-banner" class="px-4 py-3 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 bg-[var(--secondary)]/45"></div>
+      </div>
+
+      <!-- Ranked Coffee Shop List -->
+      <div id="list-panel" class="lg:col-span-5 space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-sm font-semibold">Ranked Coffee Shops</h2>
+          <span id="results-count" class="text-xs text-[var(--muted-foreground)] tabular"></span>
+        </div>
+        <div id="cafe-list" class="space-y-2.5 lg:max-h-[680px] lg:overflow-y-auto lg:pr-1 scrollbar-thin"></div>
+      </div>
+    </section>
+
+    <!-- Leaderboard / Footnote -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h3 class="text-sm font-semibold">Know a faster table in <span id="cta-city-name">Pacific Beach</span>?</h3>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">All speeds shown here are illustrative demo values for prototype testing. Run a simulated test or add a real coffee shop report to see live rankings update (saved locally in your browser).</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="reset-demo-btn" class="px-3 py-2 rounded-xl border border-[var(--card-border)] text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+          Reset Demo Data
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Detail Modal / Slide-over -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px] p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <div class="w-full sm:max-w-xl max-h-[90vh] overflow-y-auto bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl shadow-2xl animate-in">
+      <div id="detail-content"></div>
+    </div>
+  </div>
+
+  <!-- Speed Test Modal -->
+  <div id="speedtest-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="st-title">
+    <div class="w-full max-w-md bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden animate-in">
+      <div class="px-5 py-3.5 border-b border-[var(--card-border)] flex items-center justify-between">
+        <div>
+          <h2 id="st-title" class="text-sm font-bold">Run Coffee Shop Speed Test</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Simulated demo test — saves straight to the live map</p>
+        </div>
+        <button id="close-st-btn" class="p-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer" aria-label="Close speed test">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label for="st-cafe-select" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Which coffee shop are you testing?</label>
+          <select id="st-cafe-select" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-xs font-medium text-[var(--foreground)]"></select>
+        </div>
+
+        <!-- SVG Speed Gauge -->
+        <div class="flex flex-col items-center justify-center py-2">
+          <svg viewBox="0 0 260 155" class="w-60 h-auto" aria-hidden="true">
+            <path d="M 30 135 A 100 100 0 0 1 230 135" fill="none" stroke="var(--secondary)" stroke-width="18" stroke-linecap="round" />
+            <path id="st-arc" d="M 30 135 A 100 100 0 0 1 230 135" fill="none" stroke="var(--primary)" stroke-width="18" stroke-linecap="round"
+              stroke-dasharray="314.16" stroke-dashoffset="314.16" style="transition: stroke-dashoffset 120ms linear, stroke 200ms ease;" />
+            <text id="st-main-num" x="130" y="110" text-anchor="middle" fill="var(--foreground)" font-size="38" font-weight="700" class="tabular">0.0</text>
+            <text id="st-phase" x="130" y="133" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" font-weight="600">READY TO TEST</text>
+          </svg>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+            <div class="text-xs text-[var(--muted-foreground)]">Download</div>
+            <div id="st-down" class="text-sm font-bold tabular mt-0.5">—</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+            <div class="text-xs text-[var(--muted-foreground)]">Upload</div>
+            <div id="st-up" class="text-sm font-bold tabular mt-0.5">—</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+            <div class="text-xs text-[var(--muted-foreground)]">Ping</div>
+            <div id="st-ping" class="text-sm font-bold tabular mt-0.5">—</div>
+          </div>
+        </div>
+
+        <div id="st-note-wrap" class="hidden">
+          <label for="st-note" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Optional quick note</label>
+          <input id="st-note" type="text" placeholder="e.g. Fast on back patio, outlets near window"
+            class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-xs text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+        </div>
+
+        <div class="flex gap-2">
+          <button id="st-start-btn" class="flex-1 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+            Start Speed Test
+          </button>
+          <button id="st-save-btn" class="hidden flex-1 py-2.5 rounded-xl bg-[var(--success)] text-white text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+            Save Report to Map
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Log Spot Modal -->
+  <div id="add-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="add-title">
+    <div class="w-full max-w-md bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden animate-in">
+      <div class="px-5 py-3.5 border-b border-[var(--card-border)] flex items-center justify-between">
+        <div>
+          <h2 id="add-title" class="text-sm font-bold">Add a Coffee Shop Wi-Fi Spot</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Help crowd-source <span id="add-city-label">Pacific Beach</span></p>
+        </div>
+        <button id="close-add-btn" class="p-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="add-form" class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block font-medium text-[var(--muted-foreground)] mb-1">Coffee Shop Name</label>
+          <input required id="add-name" type="text" placeholder="e.g. Surfside Espresso"
+            class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground)]" />
+        </div>
+        <div>
+          <label class="block font-medium text-[var(--muted-foreground)] mb-1">Street Address</label>
+          <input required id="add-address" type="text" placeholder="e.g. 1020 Garnet Ave"
+            class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground)]" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block font-medium text-[var(--muted-foreground)] mb-1">Down (Mbps)</label>
+            <input required id="add-down" type="number" min="1" max="1000" value="85"
+              class="w-full px-2.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground)] tabular" />
+          </div>
+          <div>
+            <label class="block font-medium text-[var(--muted-foreground)] mb-1">Up (Mbps)</label>
+            <input required id="add-up" type="number" min="1" max="1000" value="28"
+              class="w-full px-2.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground)] tabular" />
+          </div>
+          <div>
+            <label class="block font-medium text-[var(--muted-foreground)] mb-1">Ping (ms)</label>
+            <input required id="add-ping" type="number" min="1" max="500" value="18"
+              class="w-full px-2.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground)] tabular" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-medium text-[var(--muted-foreground)] mb-1">Wi-Fi Access</label>
+            <select id="add-wifi-type" class="w-full px-2.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground)]">
+              <option value="free">Free / No Login</option>
+              <option value="password">Password on Receipt</option>
+              <option value="ask">Ask Barista</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-[var(--muted-foreground)] mb-1">Noise Level</label>
+            <select id="add-noise" class="w-full px-2.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground)]">
+              <option value="Quiet">Quiet</option>
+              <option value="Moderate" selected>Moderate</option>
+              <option value="Lively">Lively</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-3 pt-1">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input id="add-outlets" type="checkbox" checked class="accent-[var(--primary)]" /> Good outlets
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input id="add-patio" type="checkbox" class="accent-[var(--primary)]" /> Outdoor patio
+          </label>
+        </div>
+        <button type="submit" class="w-full mt-2 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition cursor-pointer">
+          Add Coffee Shop & Publish Speed
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-semibold shadow-lg"></div>
+
+  <script>
+    const STORAGE_KEY = 'pingbrew_demo_v1';
+
+    const DEFAULT_DATA = {
+      pb: [
+        {
+          id: 'pb-better-buzz-west',
+          name: 'Better Buzz Coffee — PB West',
+          address: '1186 Garnet Ave, San Diego, CA',
+          hours: '5:00 AM – 7:00 PM',
+          x: 345, y: 278,
+          download: 142, upload: 46, ping: 13, stability: 96,
+          wifiType: 'free', passwordNote: 'Open network: BetterBuzzGuest',
+          outlets: true, quiet: false, patio: true, noise: 'Lively',
+          seating: 'Large sunny patio + indoor bar',
+          lastTested: '2 hrs ago', tests: 24,
+          hourly: [165, 152, 134, 118, 126, 148, 158],
+          reports: [
+            { by: 'maya_r', when: '2 hrs ago', down: 148, up: 49, ping: 12, note: 'Held a 45-min Zoom call from the patio with zero lag.' },
+            { by: 'dan_sd', when: 'Yesterday', down: 136, up: 43, ping: 14, note: 'Slightly slower around 1:30 PM when the beach crowd rolled in.' }
+          ]
+        },
+        {
+          id: 'pb-bird-rock',
+          name: 'Bird Rock Coffee Roasters PB',
+          address: '829 Garnet Ave, San Diego, CA',
+          hours: '6:30 AM – 4:00 PM',
+          x: 205, y: 278,
+          download: 118, upload: 38, ping: 16, stability: 94,
+          wifiType: 'password', passwordNote: 'Code printed on receipt',
+          outlets: true, quiet: true, patio: true, noise: 'Moderate',
+          seating: 'Bright corner tables + front bench',
+          lastTested: '5 hrs ago', tests: 19,
+          hourly: [130, 125, 112, 108, 115, 122, 120],
+          reports: [
+            { by: 'alex_w', when: '5 hrs ago', down: 121, up: 40, ping: 15, note: 'Great espresso and steady upload for video calls.' }
+          ]
+        },
+        {
+          id: 'pb-coffee-cycle',
+          name: 'Coffee Cycle Roasting',
+          address: '1632 Grand Ave, San Diego, CA',
+          hours: '6:00 AM – 2:00 PM',
+          x: 560, y: 342,
+          download: 94, upload: 29, ping: 19, stability: 91,
+          wifiType: 'free', passwordNote: 'Free guest Wi-Fi',
+          outlets: false, quiet: true, patio: true, noise: 'Quiet',
+          seating: 'Cozy sidewalk seating (charge laptop first)',
+          lastTested: '1 day ago', tests: 11,
+          hourly: [104, 98, 92, 88, 90, 96, 95],
+          reports: [
+            { by: 'kyle_b', when: '1 day ago', down: 94, up: 29, ping: 19, note: 'Super chill morning focus spot; limited plugs.' }
+          ]
+        },
+        {
+          id: 'pb-better-buzz-grand',
+          name: 'Better Buzz Coffee — Grand',
+          address: '822 Grand Ave, San Diego, CA',
+          hours: '6:00 AM – 5:00 PM',
+          x: 205, y: 342,
+          download: 128, upload: 41, ping: 15, stability: 95,
+          wifiType: 'free', passwordNote: 'Open network, click-through splash',
+          outlets: true, quiet: false, patio: true, noise: 'Moderate',
+          seating: 'Upstairs patio + communal tables',
+          lastTested: '4 hrs ago', tests: 17,
+          hourly: [140, 134, 120, 110, 124, 132, 136],
+          reports: [
+            { by: 'nina_k', when: '4 hrs ago', down: 129, up: 42, ping: 15, note: 'Upstairs breeze + fast Wi-Fi makes this a favorite.' }
+          ]
+        },
+        {
+          id: 'pb-porchlight',
+          name: 'PorchLight Coffee',
+          address: '4865 Cass St, San Diego, CA',
+          hours: '7:00 AM – 1:00 PM',
+          x: 265, y: 152,
+          download: 56, upload: 18, ping: 24, stability: 86,
+          wifiType: 'password', passwordNote: 'Ask counter for daily password',
+          outlets: true, quiet: false, patio: false, noise: 'Lively',
+          seating: 'Plant-filled indoor tables',
+          lastTested: '2 days ago', tests: 9,
+          hourly: [68, 60, 52, 48, 54, 58, 60],
+          reports: [
+            { by: 'sam_v', when: '2 days ago', down: 56, up: 18, ping: 24, note: 'Music runs energetic — great for async work, less for calls.' }
+          ]
+        },
+        {
+          id: 'pb-yipao',
+          name: 'Yipao Coffee',
+          address: '4480 Haines St, San Diego, CA',
+          hours: '7:00 AM – 4:00 PM',
+          x: 495, y: 230,
+          download: 82, upload: 24, ping: 17, stability: 93,
+          wifiType: 'password', passwordNote: 'Posted next to register',
+          outlets: true, quiet: true, patio: true, noise: 'Quiet',
+          seating: 'Shaded side-street patio',
+          lastTested: '6 hrs ago', tests: 14,
+          hourly: [92, 86, 80, 76, 81, 85, 88],
+          reports: [
+            { by: 'elena_c', when: '6 hrs ago', down: 84, up: 25, ping: 16, note: 'Hidden gem away from Garnet traffic. Easy to stay focused.' }
+          ]
+        },
+        {
+          id: 'pb-trident',
+          name: 'Trident Coffee PB',
+          address: '4462 Mission Blvd, San Diego, CA',
+          hours: '7:00 AM – 5:00 PM',
+          x: 155, y: 232,
+          download: 64, upload: 19, ping: 22, stability: 88,
+          wifiType: 'free', passwordNote: 'Free guest Wi-Fi',
+          outlets: false, quiet: false, patio: true, noise: 'Moderate',
+          seating: 'Indoor bar + boardwalk breeze',
+          lastTested: '3 days ago', tests: 8,
+          hourly: [74, 70, 62, 54, 59, 64, 68],
+          reports: [
+            { by: 'trevor_p', when: '3 days ago', down: 64, up: 19, ping: 22, note: 'Solid cold brew and fast enough for Slack + Google Meet.' }
+          ]
+        },
+        {
+          id: 'pb-java-earth',
+          name: 'Java Earth Cafe',
+          address: '4978 Cass St, San Diego, CA',
+          hours: '6:30 AM – 3:00 PM',
+          x: 265, y: 112,
+          download: 22, upload: 7, ping: 44, stability: 71,
+          wifiType: 'password', passwordNote: 'Password on chalkboard',
+          outlets: true, quiet: true, patio: true, noise: 'Quiet',
+          seating: 'Classic neighborhood booth seating',
+          lastTested: '4 days ago', tests: 6,
+          hourly: [30, 26, 20, 16, 19, 24, 28],
+          reports: [
+            { by: 'chris_m', when: '4 days ago', down: 22, up: 7, ping: 44, note: 'Fine for emails and docs, drops on big video calls.' }
+          ]
+        },
+        {
+          id: 'pb-pacific-bean',
+          name: 'Pacific Bean Coffee',
+          address: '712 Garnet Ave, San Diego, CA',
+          hours: '7:00 AM – 3:00 PM',
+          x: 120, y: 278,
+          download: 41, upload: 11, ping: 31, stability: 79,
+          wifiType: 'free', passwordNote: 'Ask barista for guest key',
+          outlets: false, quiet: true, patio: true, noise: 'Quiet',
+          seating: 'Colorful coastal lounge + outdoor bench',
+          lastTested: '2 days ago', tests: 7,
+          hourly: [49, 44, 39, 34, 38, 43, 45],
+          reports: [
+            { by: 'jules_t', when: '2 days ago', down: 41, up: 11, ping: 31, note: 'Super friendly vibe; fine for browsing & light calls.' }
+          ]
+        },
+        {
+          id: 'pb-better-buzz-east',
+          name: 'Better Buzz Coffee — PB East',
+          address: '1909 Garnet Ave, San Diego, CA',
+          hours: '4:30 AM – 5:00 PM',
+          x: 650, y: 278,
+          download: 168, upload: 58, ping: 11, stability: 98,
+          wifiType: 'free', passwordNote: 'Open fiber network',
+          outlets: true, quiet: false, patio: true, noise: 'Moderate',
+          seating: 'Modern booths + plenty of power',
+          lastTested: '1 hr ago', tests: 31,
+          hourly: [182, 176, 162, 154, 160, 170, 174],
+          reports: [
+            { by: 'devon_l', when: '1 hr ago', down: 171, up: 61, ping: 10, note: 'Fastest coffee shop in PB right now. Easy parking too.' }
+          ]
+        }
+      ],
+      marina: [
+        {
+          id: 'sf-reveille',
+          name: 'Réveille Coffee Co.',
+          address: '2268 Chestnut St, San Francisco, CA',
+          hours: '7:00 AM – 5:00 PM',
+          x: 430, y: 258,
+          download: 156, upload: 62, ping: 9, stability: 97,
+          wifiType: 'free', passwordNote: 'Free high-speed guest Wi-Fi',
+          outlets: true, quiet: false, patio: true, noise: 'Moderate',
+          seating: 'Wood indoor bench + sunny Chestnut patio',
+          lastTested: '45 min ago', tests: 38,
+          hourly: [172, 164, 148, 138, 146, 158, 166],
+          reports: [
+            { by: 'priya_sf', when: '45 min ago', down: 160, up: 65, ping: 8, note: 'Took 3 back-to-back Zoom calls smoothly from the indoor bench.' },
+            { by: 'omar_j', when: 'Yesterday', down: 152, up: 59, ping: 10, note: 'Best upload speed on Chestnut Street.' }
+          ]
+        },
+        {
+          id: 'sf-roastery',
+          name: 'Chestnut St. Coffee Roastery',
+          address: '2331 Chestnut St, San Francisco, CA',
+          hours: '6:30 AM – 5:00 PM',
+          x: 318, y: 248,
+          download: 112, upload: 39, ping: 14, stability: 93,
+          wifiType: 'password', passwordNote: 'Password at pastry counter',
+          outlets: true, quiet: true, patio: false, noise: 'Quiet',
+          seating: 'Spread-out window tables for focus',
+          lastTested: '3 hrs ago', tests: 22,
+          hourly: [126, 120, 108, 98, 106, 114, 118],
+          reports: [
+            { by: 'hannah_g', when: '3 hrs ago', down: 114, up: 40, ping: 14, note: 'Roomy tables and quieter than most Marina cafés.' }
+          ]
+        },
+        {
+          id: 'sf-blue-bottle',
+          name: 'Blue Bottle Coffee',
+          address: '2231 Chestnut St, San Francisco, CA',
+          hours: '6:30 AM – 6:00 PM',
+          x: 492, y: 248,
+          download: 48, upload: 14, ping: 26, stability: 84,
+          wifiType: 'free', passwordNote: 'Minimalist space — limited seating',
+          outlets: false, quiet: true, patio: false, noise: 'Quiet',
+          seating: 'Few window ledges, mostly grab-and-go',
+          lastTested: '1 day ago', tests: 12,
+          hourly: [56, 52, 46, 40, 44, 50, 52],
+          reports: [
+            { by: 'leo_k', when: '1 day ago', down: 48, up: 14, ping: 26, note: 'Awesome coffee, decent Wi-Fi for quick emails; bring battery.' }
+          ]
+        },
+        {
+          id: 'sf-peets',
+          name: "Peet's Coffee — Chestnut",
+          address: '2080 Chestnut St, San Francisco, CA',
+          hours: '6:00 AM – 6:00 PM',
+          x: 645, y: 258,
+          download: 96, upload: 31, ping: 16, stability: 92,
+          wifiType: 'free', passwordNote: 'Free Peet’s Wi-Fi + outlets',
+          outlets: true, quiet: false, patio: true, noise: 'Moderate',
+          seating: 'Large room, lots of plugs & shaded patio',
+          lastTested: '2 hrs ago', tests: 27,
+          hourly: [110, 102, 92, 82, 90, 98, 104],
+          reports: [
+            { by: 'megan_d', when: '2 hrs ago', down: 98, up: 33, ping: 15, note: 'Reliable all-day desk spot with the most outlets on Chestnut.' }
+          ]
+        },
+        {
+          id: 'sf-bluestone',
+          name: 'Bluestone Lane — Steiner St',
+          address: '3352 Steiner St, San Francisco, CA',
+          hours: '7:00 AM – 4:30 PM',
+          x: 560, y: 205,
+          download: 79, upload: 26, ping: 18, stability: 90,
+          wifiType: 'password', passwordNote: 'Ask server for guest Wi-Fi',
+          outlets: false, quiet: false, patio: true, noise: 'Lively',
+          seating: 'Bright corner café + sidewalk tables',
+          lastTested: '7 hrs ago', tests: 15,
+          hourly: [88, 84, 76, 68, 74, 80, 82],
+          reports: [
+            { by: 'sophia_r', when: '7 hrs ago', down: 79, up: 26, ping: 18, note: 'Great morning light and flat whites; gets chatty around brunch.' }
+          ]
+        },
+        {
+          id: 'sf-twisted',
+          name: 'Twisted St. Cafe',
+          address: '2320 Lombard St, San Francisco, CA',
+          hours: '7:30 AM – 3:30 PM',
+          x: 345, y: 356,
+          download: 62, upload: 20, ping: 21, stability: 87,
+          wifiType: 'password', passwordNote: 'Wi-Fi printed near register',
+          outlets: true, quiet: true, patio: true, noise: 'Moderate',
+          seating: 'Ritual coffee + sunny side tables',
+          lastTested: '1 day ago', tests: 10,
+          hourly: [70, 66, 60, 52, 58, 64, 65],
+          reports: [
+            { by: 'ben_c', when: '1 day ago', down: 62, up: 20, ping: 21, note: 'Solid backup when Chestnut St is packed.' }
+          ]
+        },
+        {
+          id: 'sf-boho',
+          name: 'Boho Petite',
+          address: '2146 Chestnut St, San Francisco, CA',
+          hours: '8:30 AM – 6:00 PM',
+          x: 565, y: 258,
+          download: 19, upload: 6, ping: 48, stability: 68,
+          wifiType: 'password', passwordNote: 'Ask barista for Wi-Fi code',
+          outlets: false, quiet: true, patio: false, noise: 'Quiet',
+          seating: 'Intimate European-style nook',
+          lastTested: '3 days ago', tests: 5,
+          hourly: [24, 21, 18, 14, 17, 20, 22],
+          reports: [
+            { by: 'claire_n', when: '3 days ago', down: 19, up: 6, ping: 48, note: 'Cute for writing offline, too slow for heavy video calls.' }
+          ]
+        },
+        {
+          id: 'sf-eria',
+          name: 'La Boulangerie (ERIA Marina)',
+          address: '2300 Chestnut St, San Francisco, CA',
+          hours: '7:00 AM – 2:30 PM',
+          x: 368, y: 258,
+          download: 134, upload: 49, ping: 11, stability: 95,
+          wifiType: 'free', passwordNote: 'Open high-speed cafe Wi-Fi',
+          outlets: true, quiet: false, patio: true, noise: 'Moderate',
+          seating: 'Airy corner bakery with natural light',
+          lastTested: '5 hrs ago', tests: 13,
+          hourly: [148, 142, 130, 120, 128, 138, 140],
+          reports: [
+            { by: 'tara_p', when: '5 hrs ago', down: 134, up: 49, ping: 11, note: 'Super crisp fiber connection + killer morning pastries.' }
+          ]
+        }
+      ]
+    };
+
+    const CITY_META = {
+      pb: {
+        label: 'Pacific Beach, SD',
+        short: 'Pacific Beach',
+        subtitle: 'Garnet · Grand · Cass · Mission Blvd'
+      },
+      marina: {
+        label: 'SF Marina District',
+        short: 'Marina District',
+        subtitle: 'Chestnut · Steiner · Lombard · Fillmore'
+      }
+    };
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.pb && parsed.marina) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function saveData() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); } catch (e) {}
+    }
+
+    const state = {
+      city: 'pb',
+      filter: 'all',
+      sort: 'download',
+      query: '',
+      selectedId: 'pb-better-buzz-east',
+      mobileView: 'map',
+      data: loadData(),
+      lastTestResult: null
+    };
+
+    // --- Helpers ---
+    function speedTier(down) {
+      if (down >= 75) return { key: 'fast', label: 'Blazing', color: 'var(--success)', badgeBg: 'color-mix(in srgb, var(--success) 16%, transparent)', badgeText: 'var(--success)' };
+      if (down >= 25) return { key: 'solid', label: 'Solid', color: 'var(--warning)', badgeBg: 'color-mix(in srgb, var(--warning) 18%, transparent)', badgeText: 'var(--warning)' };
+      return { key: 'spotty', label: 'Spotty', color: 'var(--error)', badgeBg: 'color-mix(in srgb, var(--error) 16%, transparent)', badgeText: 'var(--error)' };
+    }
+
+    function workScore(c) {
+      const speedPts = Math.min(45, (c.download / 160) * 45);
+      const upPts = Math.min(25, (c.upload / 55) * 25);
+      const pingPts = Math.max(0, 15 - (c.ping / 5));
+      const amenityPts = (c.outlets ? 6 : 0) + (c.wifiType === 'free' ? 4 : 1) + (c.quiet ? 3 : 1) + (c.patio ? 2 : 0);
+      return Math.min(100, Math.round(speedPts + upPts + pingPts + amenityPts));
+    }
+
+    function isZoomSafe(c) {
+      return c.download >= 50 && c.upload >= 15 && c.ping <= 35;
+    }
+
+    function getFilteredCafes() {
+      const list = state.data[state.city].filter(c => {
+        if (state.query) {
+          const q = state.query.toLowerCase();
+          if (!c.name.toLowerCase().includes(q) && !c.address.toLowerCase().includes(q)) return false;
+        }
+        if (state.filter === 'zoom') return isZoomSafe(c);
+        if (state.filter === 'fast') return c.download >= 100;
+        if (state.filter === 'outlets') return c.outlets;
+        if (state.filter === 'openwifi') return c.wifiType === 'free';
+        if (state.filter === 'quiet') return c.quiet;
+        if (state.filter === 'patio') return c.patio;
+        return true;
+      });
+
+      const sorters = {
+        download: (a, b) => b.download - a.download,
+        upload: (a, b) => b.upload - a.upload,
+        ping: (a, b) => a.ping - b.ping,
+        workScore: (a, b) => workScore(b) - workScore(a),
+        tests: (a, b) => b.tests - a.tests
+      };
+      return list.sort(sorters[state.sort] || sorters.download);
+    }
+
+    function getCafeById(id) {
+      return state.data[state.city].find(c => c.id === id) || null;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    // --- Render Functions ---
+    function renderTabs() {
+      ['pb', 'marina'].forEach(city => {
+        const btn = document.getElementById(`city-${city}`);
+        const active = state.city === city;
+        btn.setAttribute('aria-selected', String(active));
+        if (active) {
+          btn.className = 'city-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer bg-[var(--card)] text-[var(--foreground)] shadow-sm border border-[var(--card-border)]';
+        } else {
+          btn.className = 'city-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)] border border-transparent';
+        }
+      });
+
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        const active = btn.dataset.filter === state.filter;
+        btn.className = active
+          ? 'filter-chip px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+          : 'filter-chip px-3 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap cursor-pointer bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--card-border)] hover:text-[var(--foreground)]';
+      });
+
+      document.getElementById('map-title').textContent = `${CITY_META[state.city].label} — ${CITY_META[state.city].subtitle}`;
+      document.getElementById('cta-city-name').textContent = CITY_META[state.city].short;
+      document.getElementById('add-city-label').textContent = CITY_META[state.city].short;
+    }
+
+    function renderKPIs() {
+      const cafes = state.data[state.city];
+      const avgDown = Math.round(cafes.reduce((s, c) => s + c.download, 0) / cafes.length);
+      const fastest = cafes.reduce((best, c) => c.download > best.download ? c : best, cafes[0]);
+      const zoomCount = cafes.filter(isZoomSafe).length;
+      const totalTests = cafes.reduce((s, c) => s + c.tests, 0);
+
+      const cards = [
+        { label: 'Avg Download', value: `${avgDown} Mbps`, sub: `${cafes.length} coffee shops`, accent: 'var(--primary)' },
+        { label: 'Fastest Spot', value: `${fastest.download} Mbps`, sub: fastest.name.replace('Better Buzz Coffee — ', 'Better Buzz '), accent: 'var(--success)' },
+        { label: 'Zoom-Safe Cafés', value: `${zoomCount} / ${cafes.length}`, sub: '50+ down · 15+ up', accent: 'var(--chart-2)' },
+        { label: 'Speed Tests Logged', value: totalTests, sub: 'Demo community feed', accent: 'var(--chart-4)' }
+      ];
+
+      document.getElementById('kpi-strip').innerHTML = cards.map(k => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 min-w-0">
+          <div class="text-xs text-[var(--muted-foreground)] font-medium">${k.label}</div>
+          <div class="text-lg sm:text-xl font-bold tabular mt-0.5 truncate" style="color: ${k.label === 'Fastest Spot' ? 'var(--success)' : 'var(--foreground)'}">${k.value}</div>
+          <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${k.sub}</div>
+        </div>
+      `).join('');
+    }
+
+    function buildMapBackground(city) {
+      if (city === 'pb') {
+        return `
+          <!-- Ocean -->
+          <rect x="0" y="0" width="800" height="550" fill="var(--background)" />
+          <path d="M 0 0 L 92 0 L 72 220 L 66 430 L 118 550 L 0 550 Z" fill="var(--primary)" opacity="0.14" />
+          <path d="M 92 0 L 72 220 L 66 430 L 118 550" fill="none" stroke="var(--primary)" stroke-width="2.5" opacity="0.45" />
+          <text x="32" y="290" fill="var(--primary)" opacity="0.85" font-size="13" font-weight="700" transform="rotate(-90 32 290)" letter-spacing="3">PACIFIC OCEAN</text>
+
+          <!-- Mission Bay corner -->
+          <path d="M 380 550 C 440 480, 620 465, 800 475 L 800 550 Z" fill="var(--primary)" opacity="0.12" />
+          <text x="615" y="520" fill="var(--primary)" opacity="0.75" font-size="12" font-weight="700" letter-spacing="1.5">MISSION BAY</text>
+
+          <!-- Subtle blocks -->
+          <rect x="112" y="60" width="640" height="390" rx="18" fill="var(--secondary)" opacity="0.28" />
+
+          <!-- Streets -->
+          <!-- Vertical -->
+          <line x1="155" y1="0" x2="155" y2="550" stroke="var(--border)" stroke-width="7" />
+          <line x1="265" y1="0" x2="265" y2="550" stroke="var(--border)" stroke-width="5" />
+          <line x1="400" y1="0" x2="400" y2="480" stroke="var(--border)" stroke-width="4" />
+          <line x1="495" y1="0" x2="495" y2="480" stroke="var(--border)" stroke-width="4" />
+          <line x1="600" y1="0" x2="600" y2="475" stroke="var(--border)" stroke-width="6" />
+          <line x1="710" y1="0" x2="710" y2="480" stroke="var(--border)" stroke-width="4" />
+
+          <!-- Horizontal -->
+          <line x1="88" y1="72" x2="800" y2="72" stroke="var(--border)" stroke-width="5" />
+          <line x1="84" y1="152" x2="800" y2="152" stroke="var(--border)" stroke-width="3.5" />
+          <line x1="78" y1="278" x2="800" y2="278" stroke="var(--border)" stroke-width="9" />
+          <line x1="74" y1="342" x2="800" y2="342" stroke="var(--border)" stroke-width="8" />
+          <line x1="82" y1="418" x2="800" y2="418" stroke="var(--border)" stroke-width="4" />
+
+          <!-- Street labels -->
+          <text x="148" y="45" fill="var(--muted-foreground)" font-size="12" font-weight="600" transform="rotate(-90 148 45)" text-anchor="end">Mission Blvd</text>
+          <text x="258" y="45" fill="var(--muted-foreground)" font-size="12" font-weight="600" transform="rotate(-90 258 45)" text-anchor="end">Cass St</text>
+          <text x="488" y="45" fill="var(--muted-foreground)" font-size="12" font-weight="600" transform="rotate(-90 488 45)" text-anchor="end">Haines St</text>
+          <text x="593" y="45" fill="var(--muted-foreground)" font-size="12" font-weight="600" transform="rotate(-90 593 45)" text-anchor="end">Ingraham St</text>
+
+          <text x="775" y="268" fill="var(--muted-foreground)" font-size="12" font-weight="700" text-anchor="end">Garnet Ave</text>
+          <text x="775" y="362" fill="var(--muted-foreground)" font-size="12" font-weight="700" text-anchor="end">Grand Ave</text>
+          <text x="775" y="64" fill="var(--muted-foreground)" font-size="12" font-weight="600" text-anchor="end">Turquoise St</text>
+          <text x="115" y="518" fill="var(--muted-foreground)" font-size="12" font-weight="600">Crown Point / PB</text>
+
+          <!-- Pier accent -->
+          <rect x="30" y="274" width="44" height="8" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+          <text x="104" y="313" fill="var(--muted-foreground)" font-size="11" font-weight="600">Crystal Pier</text>
+        `;
+      } else {
+        return `
+          <rect x="0" y="0" width="800" height="550" fill="var(--background)" />
+          <!-- SF Bay -->
+          <path d="M 0 0 L 800 0 L 800 105 C 650 86, 420 120, 210 108 L 0 132 Z" fill="var(--primary)" opacity="0.15" />
+          <path d="M 0 132 L 210 108 C 420 120, 650 86, 800 105" fill="none" stroke="var(--primary)" stroke-width="2.5" opacity="0.45" />
+          <text x="410" y="56" fill="var(--primary)" opacity="0.85" font-size="13" font-weight="700" text-anchor="middle" letter-spacing="3">SAN FRANCISCO BAY</text>
+
+          <!-- Marina Green Park -->
+          <path d="M 225 112 C 360 120, 560 95, 700 106 L 690 148 L 225 148 Z" fill="var(--success)" opacity="0.16" />
+          <text x="455" y="135" fill="var(--success)" opacity="0.9" font-size="12" font-weight="700" text-anchor="middle">Marina Green</text>
+
+          <!-- Palace of Fine Arts lagoon -->
+          <ellipse cx="106" cy="215" rx="46" ry="30" fill="var(--success)" opacity="0.16" />
+          <ellipse cx="106" cy="215" rx="22" ry="12" fill="var(--primary)" opacity="0.22" />
+          <text x="106" y="266" fill="var(--muted-foreground)" font-size="11" font-weight="600" text-anchor="middle">Palace of Fine Arts</text>
+
+          <!-- Neighborhood blocks -->
+          <rect x="175" y="165" width="560" height="330" rx="18" fill="var(--secondary)" opacity="0.28" />
+
+          <!-- Horizontal Streets -->
+          <line x1="165" y1="185" x2="770" y2="185" stroke="var(--border)" stroke-width="4" />
+          <line x1="165" y1="258" x2="770" y2="258" stroke="var(--border)" stroke-width="9" />
+          <line x1="165" y1="356" x2="770" y2="356" stroke="var(--border)" stroke-width="8" />
+          <line x1="165" y1="452" x2="770" y2="452" stroke="var(--border)" stroke-width="6" />
+
+          <!-- Vertical Streets -->
+          <line x1="215" y1="145" x2="215" y2="520" stroke="var(--border)" stroke-width="5" />
+          <line x1="340" y1="145" x2="340" y2="520" stroke="var(--border)" stroke-width="4.5" />
+          <line x1="455" y1="145" x2="455" y2="520" stroke="var(--border)" stroke-width="4.5" />
+          <line x1="560" y1="145" x2="560" y2="520" stroke="var(--border)" stroke-width="5.5" />
+          <line x1="675" y1="145" x2="675" y2="520" stroke="var(--border)" stroke-width="6" />
+
+          <!-- Labels -->
+          <text x="208" y="510" fill="var(--muted-foreground)" font-size="12" font-weight="600" transform="rotate(-90 208 510)">Baker St</text>
+          <text x="333" y="510" fill="var(--muted-foreground)" font-size="12" font-weight="600" transform="rotate(-90 333 510)">Divisadero</text>
+          <text x="448" y="510" fill="var(--muted-foreground)" font-size="12" font-weight="600" transform="rotate(-90 448 510)">Scott St</text>
+          <text x="553" y="510" fill="var(--muted-foreground)" font-size="12" font-weight="600" transform="rotate(-90 553 510)">Steiner St</text>
+          <text x="668" y="510" fill="var(--muted-foreground)" font-size="12" font-weight="600" transform="rotate(-90 668 510)">Fillmore St</text>
+
+          <text x="760" y="246" fill="var(--muted-foreground)" font-size="12" font-weight="700" text-anchor="end">Chestnut St</text>
+          <text x="760" y="344" fill="var(--muted-foreground)" font-size="12" font-weight="700" text-anchor="end">Lombard St</text>
+          <text x="760" y="440" fill="var(--muted-foreground)" font-size="12" font-weight="600" text-anchor="end">Union St</text>
+          <text x="760" y="177" fill="var(--muted-foreground)" font-size="12" font-weight="600" text-anchor="end">Bay St</text>
+        `;
+      }
+    }
+
+    function renderMap() {
+      const svg = document.getElementById('city-map-svg');
+      const filtered = getFilteredCafes();
+      const filteredIds = new Set(filtered.map(c => c.id));
+      const all = state.data[state.city];
+
+      const pinsMarkup = all.map(c => {
+        const tier = speedTier(c.download);
+        const isSelected = c.id === state.selectedId;
+        const dimmed = !filteredIds.has(c.id);
+        const r = isSelected ? 21 : 17;
+        return `
+          <g class="map-pin ${isSelected ? 'active' : ''}" data-id="${c.id}"
+            style="opacity: ${dimmed ? 0.24 : 1};">
+            ${isSelected ? `<circle cx="${c.x}" cy="${c.y}" r="${r + 8}" fill="${tier.color}" opacity="0.22" />` : ''}
+            <circle cx="${c.x}" cy="${c.y}" r="${r}" fill="${tier.color}" stroke="var(--card)" stroke-width="${isSelected ? 3.5 : 2.5}" />
+            <text x="${c.x}" y="${c.y + 4}" text-anchor="middle" fill="#ffffff" font-size="${isSelected ? 12 : 11}" font-weight="800" class="tabular">${c.download}</text>
+          </g>
+        `;
+      }).join('');
+
+      svg.innerHTML = buildMapBackground(state.city) + pinsMarkup;
+
+      // Bind pin events
+      const tooltip = document.getElementById('map-tooltip');
+      const stage = document.getElementById('map-stage');
+
+      svg.querySelectorAll('.map-pin').forEach(pin => {
+        const id = pin.dataset.id;
+        const cafe = getCafeById(id);
+
+        pin.addEventListener('click', () => {
+          state.selectedId = id;
+          renderMap();
+          renderSelectedBanner();
+          renderList();
+          openDetailModal(id);
+        });
+
+        pin.addEventListener('mouseenter', (e) => {
+          const tier = speedTier(cafe.download);
+          tooltip.innerHTML = `
+            <div class="font-bold text-[var(--foreground)]">${cafe.name}</div>
+            <div class="text-[var(--muted-foreground)] mt-0.5">${cafe.address.split(',')[0]}</div>
+            <div class="flex items-center gap-2 mt-1.5 tabular">
+              <span class="font-bold" style="color:${tier.color}">${cafe.download}↓</span>
+              <span>${cafe.upload}↑</span>
+              <span class="text-[var(--muted-foreground)]">${cafe.ping}ms</span>
+            </div>
+          `;
+          tooltip.classList.remove('hidden');
+          const rect = stage.getBoundingClientRect();
+          const left = Math.min(rect.width - 210, Math.max(8, (cafe.x / 800) * rect.width - 80));
+          const top = Math.max(8, (cafe.y / 550) * rect.height - 78);
+          tooltip.style.left = `${left}px`;
+          tooltip.style.top = `${top}px`;
+        });
+
+        pin.addEventListener('mouseleave', () => {
+          tooltip.classList.add('hidden');
+        });
+      });
+    }
+
+    function renderSelectedBanner() {
+      const el = document.getElementById('selected-banner');
+      const cafe = getCafeById(state.selectedId) || state.data[state.city][0];
+      if (!cafe) { el.innerHTML = ''; return; }
+      const tier = speedTier(cafe.download);
+      el.innerHTML = `
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${tier.color}"></span>
+            <span class="text-xs sm:text-sm font-bold truncate">${cafe.name}</span>
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)] tabular mt-0.5">
+            <strong class="text-[var(--foreground)]">${cafe.download} Mbps</strong> down · ${cafe.upload} up · ${cafe.ping} ms ping · ${cafe.tests} tests (${cafe.lastTested})
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="banner-inspect" class="px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--card-border)] text-xs font-semibold hover:opacity-90 cursor-pointer">Details</button>
+          <button id="banner-test" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">Test Here</button>
+        </div>
+      `;
+      document.getElementById('banner-inspect').onclick = () => openDetailModal(cafe.id);
+      document.getElementById('banner-test').onclick = () => openSpeedTestModal(cafe.id);
+    }
+
+    function renderList() {
+      const container = document.getElementById('cafe-list');
+      const cafes = getFilteredCafes();
+      document.getElementById('results-count').textContent = `${cafes.length} spot${cafes.length === 1 ? '' : 's'}`;
+
+      if (!cafes.length) {
+        container.innerHTML = `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-8 text-center">
+            <p class="text-sm font-semibold">No coffee shops match those filters</p>
+            <p class="text-xs text-[var(--muted-foreground)] mt-1">Try switching back to All Spots or clearing your search.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = cafes.map((c, idx) => {
+        const tier = speedTier(c.download);
+        const ws = workScore(c);
+        const isSelected = c.id === state.selectedId;
+        return `
+          <article class="cafe-card rounded-2xl p-3.5 border cursor-pointer ${isSelected ? 'bg-[var(--card)] border-[var(--primary)] ring-1 ring-[var(--primary)]/30' : 'bg-[var(--card)] border-[var(--border)] hover:border-[var(--primary)]/50'}" data-id="${c.id}">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-[var(--muted-foreground)] tabular">#${idx + 1}</span>
+                  <h3 class="text-sm font-bold truncate">${c.name}</h3>
+                </div>
+                <p class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${c.address.split(',')[0]} · ${c.hours}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-base font-extrabold tabular leading-tight" style="color:${tier.color}">${c.download}<span class="text-xs font-semibold ml-0.5">Mbps</span></div>
+                <div class="text-xs text-[var(--muted-foreground)] tabular">${c.upload}↑ · ${c.ping}ms</div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold" style="background:${tier.badgeBg}; color:${tier.badgeText}">${isZoomSafe(c) ? 'Zoom-Safe' : tier.label}</span>
+              ${c.outlets ? `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)]">Outlets</span>` : ''}
+              ${c.wifiType === 'free' ? `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)]">Free Wi-Fi</span>` : ''}
+              ${c.quiet ? `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)]">Quiet</span>` : ''}
+              ${c.patio ? `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)]">Patio</span>` : ''}
+            </div>
+
+            <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-[var(--card-border)] text-xs text-[var(--muted-foreground)]">
+              <span class="tabular">Work Score <strong class="text-[var(--foreground)]">${ws}/100</strong> · ${c.stability}% stable</span>
+              <span class="tabular">${c.tests} tests · ${c.lastTested}</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.cafe-card').forEach(card => {
+        card.addEventListener('click', () => {
+          state.selectedId = card.dataset.id;
+          renderMap();
+          renderSelectedBanner();
+          renderList();
+          openDetailModal(card.dataset.id);
+        });
+      });
+    }
+
+    function buildHourlyChart(values, color) {
+      const labels = ['7a', '9a', '11a', '1p', '3p', '5p', '7p'];
+      const max = Math.max(...values, 60) * 1.15;
+      const w = 440, h = 110, padL = 28, padR = 12, padT = 14, padB = 24;
+      const step = (w - padL - padR) / (values.length - 1);
+      const pts = values.map((v, i) => {
+        const x = padL + i * step;
+        const y = padT + (1 - v / max) * (h - padT - padB);
+        return { x, y, v, label: labels[i] };
+      });
+      const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L ${pts[pts.length-1].x.toFixed(1)} ${h - padB} L ${pts[0].x.toFixed(1)} ${h - padB} Z`;
+
+      return `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-auto block" aria-label="Hourly download speed trend">
+          <path d="${areaPath}" fill="${color}" opacity="0.14" />
+          <path d="${linePath}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+          ${pts.map(p => `
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="${color}" stroke="var(--card)" stroke-width="1.5" />
+            <text x="${p.x.toFixed(1)}" y="${h - 6}" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">${p.label}</text>
+          `).join('')}
+        </svg>
+      `;
+    }
+
+    function openDetailModal(id) {
+      const c = getCafeById(id);
+      if (!c) return;
+      const tier = speedTier(c.download);
+      const ws = workScore(c);
+      const modal = document.getElementById('detail-modal');
+      const content = document.getElementById('detail-content');
+
+      content.innerHTML = `
+        <div class="px-5 py-4 border-b border-[var(--card-border)] flex items-start justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="detail-title" class="text-base font-bold">${c.name}</h2>
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold" style="background:${tier.badgeBg}; color:${tier.badgeText}">
+                ${isZoomSafe(c) ? 'Zoom-Safe' : tier.label}
+              </span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${c.address} · ${c.hours}</p>
+          </div>
+          <button id="close-detail-btn" class="p-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer" aria-label="Close details">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <div class="grid grid-cols-4 gap-2 text-center">
+            <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Down</div>
+              <div class="text-sm sm:text-base font-bold tabular mt-0.5" style="color:${tier.color}">${c.download}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Mbps</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Up</div>
+              <div class="text-sm sm:text-base font-bold tabular mt-0.5">${c.upload}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Mbps</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Ping</div>
+              <div class="text-sm sm:text-base font-bold tabular mt-0.5">${c.ping}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">ms</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Work Score</div>
+              <div class="text-sm sm:text-base font-bold tabular mt-0.5">${ws}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">/ 100</div>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-[var(--background)] border border-[var(--card-border)] p-3">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-semibold">Typical Speed by Time of Day</span>
+              <span class="text-[var(--muted-foreground)]">${c.stability}% stability</span>
+            </div>
+            ${buildHourlyChart(c.hourly, tier.color)}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+              <div class="text-[var(--muted-foreground)] font-medium">Wi-Fi Access</div>
+              <div class="font-semibold mt-0.5">${c.passwordNote}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+              <div class="text-[var(--muted-foreground)] font-medium">Seating & Noise</div>
+              <div class="font-semibold mt-0.5">${c.seating} · ${c.noise}</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Recent Community Reports (${c.tests} total)</h3>
+              <span class="text-xs text-[var(--muted-foreground)]">Last: ${c.lastTested}</span>
+            </div>
+            <div class="space-y-2">
+              ${c.reports.map(r => `
+                <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-xs">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold">@${r.by}</span>
+                    <span class="tabular text-[var(--muted-foreground)]">${r.down}↓ / ${r.up}↑ / ${r.ping}ms · ${r.when}</span>
+                  </div>
+                  ${r.note ? `<p class="text-[var(--muted-foreground)] mt-1">${r.note}</p>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button id="detail-test-btn" class="flex-1 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+              Run Speed Test Here
+            </button>
+            <button id="detail-close-secondary" class="px-4 py-2.5 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] text-xs font-semibold cursor-pointer">
+              Done
+            </button>
+          </div>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      document.getElementById('close-detail-btn').onclick = () => modal.classList.add('hidden');
+      document.getElementById('detail-close-secondary').onclick = () => modal.classList.add('hidden');
+      document.getElementById('detail-test-btn').onclick = () => {
+        modal.classList.add('hidden');
+        openSpeedTestModal(c.id);
+      };
+    }
+
+    function openSpeedTestModal(preselectId) {
+      const modal = document.getElementById('speedtest-modal');
+      const sel = document.getElementById('st-cafe-select');
+      const cafes = state.data[state.city];
+      sel.innerHTML = cafes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      if (preselectId && getCafeById(preselectId)) sel.value = preselectId;
+      else if (state.selectedId && getCafeById(state.selectedId)) sel.value = state.selectedId;
+
+      state.lastTestResult = null;
+      document.getElementById('st-main-num').textContent = '0.0';
+      document.getElementById('st-phase').textContent = 'READY TO TEST';
+      document.getElementById('st-phase').classList.remove('pulse-text');
+      document.getElementById('st-arc').style.strokeDashoffset = '314.16';
+      document.getElementById('st-down').textContent = '—';
+      document.getElementById('st-up').textContent = '—';
+      document.getElementById('st-ping').textContent = '—';
+      document.getElementById('st-note-wrap').classList.add('hidden');
+      document.getElementById('st-note').value = '';
+      document.getElementById('st-save-btn').classList.add('hidden');
+      document.getElementById('st-start-btn').classList.remove('hidden');
+      document.getElementById('st-start-btn').disabled = false;
+      document.getElementById('st-start-btn').textContent = 'Start Speed Test';
+      modal.classList.remove('hidden');
+    }
+
+    function runSimulatedSpeedTest() {
+      const cafe = getCafeById(document.getElementById('st-cafe-select').value);
+      if (!cafe) return;
+      const startBtn = document.getElementById('st-start-btn');
+      const saveBtn = document.getElementById('st-save-btn');
+      const phaseEl = document.getElementById('st-phase');
+      const mainNum = document.getElementById('st-main-num');
+      const arc = document.getElementById('st-arc');
+
+      startBtn.disabled = true;
+      startBtn.textContent = 'Testing...';
+      phaseEl.classList.add('pulse-text');
+
+      const targetDown = Math.max(12, Math.round(cafe.download * (0.85 + Math.random() * 0.3)));
+      const targetUp = Math.max(4, Math.round(cafe.upload * (0.85 + Math.random() * 0.3)));
+      const targetPing = Math.max(6, Math.round(cafe.ping * (0.8 + Math.random() * 0.4)));
+
+      let tick = 0;
+      const total = 28;
+      clearInterval(window._stTimer);
+      window._stTimer = setInterval(() => {
+        tick++;
+        if (tick <= 6) {
+          phaseEl.textContent = 'MEASURING PING...';
+          const p = Math.round(targetPing + (Math.random() - 0.5) * 6);
+          mainNum.textContent = `${p}`;
+          document.getElementById('st-ping').textContent = `${p} ms`;
+          arc.style.stroke = 'var(--chart-2)';
+          arc.style.strokeDashoffset = String(314.16 * (1 - tick / 28));
+        } else if (tick <= 18) {
+          phaseEl.textContent = 'DOWNLOAD (MBPS)...';
+          const progress = (tick - 6) / 12;
+          const val = (targetDown * Math.min(1, progress * 1.1) + (Math.random() - 0.5) * 14).toFixed(1);
+          mainNum.textContent = Math.max(1, val);
+          document.getElementById('st-down').textContent = `${Math.round(Math.max(1, val))} Mbps`;
+          arc.style.stroke = 'var(--success)';
+          arc.style.strokeDashoffset = String(314.16 * (1 - Math.min(1, Number(val) / 200)));
+        } else if (tick < total) {
+          phaseEl.textContent = 'UPLOAD (MBPS)...';
+          const progress = (tick - 18) / 10;
+          const val = (targetUp * Math.min(1, progress * 1.15) + (Math.random() - 0.5) * 6).toFixed(1);
+          mainNum.textContent = Math.max(1, val);
+          document.getElementById('st-up').textContent = `${Math.round(Math.max(1, val))} Mbps`;
+          arc.style.stroke = 'var(--primary)';
+          arc.style.strokeDashoffset = String(314.16 * (1 - Math.min(1, Number(val) / 100)));
+        } else {
+          clearInterval(window._stTimer);
+          phaseEl.classList.remove('pulse-text');
+          phaseEl.textContent = 'TEST COMPLETE (DEMO)';
+          mainNum.textContent = `${targetDown}`;
+          document.getElementById('st-down').textContent = `${targetDown} Mbps`;
+          document.getElementById('st-up').textContent = `${targetUp} Mbps`;
+          document.getElementById('st-ping').textContent = `${targetPing} ms`;
+          arc.style.stroke = speedTier(targetDown).color;
+          arc.style.strokeDashoffset = String(314.16 * (1 - Math.min(1, targetDown / 200)));
+
+          state.lastTestResult = { cafeId: cafe.id, down: targetDown, up: targetUp, ping: targetPing };
+          startBtn.classList.add('hidden');
+          saveBtn.classList.remove('hidden');
+          document.getElementById('st-note-wrap').classList.remove('hidden');
+        }
+      }, 95);
+    }
+
+    function applyMobileLayout() {
+      const mapPanel = document.getElementById('map-panel');
+      const listPanel = document.getElementById('list-panel');
+      const mapBtn = document.getElementById('mobile-view-map');
+      const listBtn = document.getElementById('mobile-view-list');
+
+      if (window.innerWidth >= 1024) {
+        mapPanel.classList.remove('hidden');
+        listPanel.classList.remove('hidden');
+        return;
+      }
+
+      if (state.mobileView === 'map') {
+        mapPanel.classList.remove('hidden');
+        listPanel.classList.add('hidden');
+        mapBtn.className = 'flex-1 py-2 rounded-xl text-xs font-semibold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer';
+        listBtn.className = 'flex-1 py-2 rounded-xl text-xs font-semibold border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer';
+      } else {
+        mapPanel.classList.add('hidden');
+        listPanel.classList.remove('hidden');
+        listBtn.className = 'flex-1 py-2 rounded-xl text-xs font-semibold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer';
+        mapBtn.className = 'flex-1 py-2 rounded-xl text-xs font-semibold border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer';
+      }
+    }
+
+    function renderAll() {
+      renderTabs();
+      renderKPIs();
+      renderMap();
+      renderSelectedBanner();
+      renderList();
+      applyMobileLayout();
+    }
+
+    // --- Event Listeners ---
+    document.getElementById('city-pb').addEventListener('click', () => {
+      state.city = 'pb';
+      state.selectedId = state.data.pb[0].id;
+      renderAll();
+    });
+    document.getElementById('city-marina').addEventListener('click', () => {
+      state.city = 'marina';
+      state.selectedId = state.data.marina[0].id;
+      renderAll();
+    });
+
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      state.query = e.target.value.trim();
+      renderMap();
+      renderList();
+    });
+
+    document.getElementById('sort-select').addEventListener('change', (e) => {
+      state.sort = e.target.value;
+      renderList();
+    });
+
+    document.querySelectorAll('.filter-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filter = btn.dataset.filter;
+        renderTabs();
+        renderMap();
+        renderList();
+      });
+    });
+
+    document.getElementById('mobile-view-map').addEventListener('click', () => { state.mobileView = 'map'; applyMobileLayout(); });
+    document.getElementById('mobile-view-list').addEventListener('click', () => { state.mobileView = 'list'; applyMobileLayout(); });
+    window.addEventListener('resize', applyMobileLayout);
+
+    document.getElementById('open-speedtest-btn').addEventListener('click', () => openSpeedTestModal());
+    document.getElementById('close-st-btn').addEventListener('click', () => {
+      clearInterval(window._stTimer);
+      document.getElementById('speedtest-modal').classList.add('hidden');
+    });
+    document.getElementById('st-start-btn').addEventListener('click', runSimulatedSpeedTest);
+    document.getElementById('st-save-btn').addEventListener('click', () => {
+      const r = state.lastTestResult;
+      if (!r) return;
+      const cafe = getCafeById(r.cafeId);
+      if (!cafe) return;
+      const note = document.getElementById('st-note').value.trim();
+      const newTests = cafe.tests + 1;
+      cafe.download = Math.round((cafe.download * cafe.tests + r.down) / newTests);
+      cafe.upload = Math.round((cafe.upload * cafe.tests + r.up) / newTests);
+      cafe.ping = Math.round((cafe.ping * cafe.tests + r.ping) / newTests);
+      cafe.tests = newTests;
+      cafe.lastTested = 'Just now';
+      cafe.reports.unshift({ by: 'you', when: 'Just now', down: r.down, up: r.up, ping: r.ping, note: note || 'Logged via PingBrew built-in speed test.' });
+      state.selectedId = cafe.id;
+      saveData();
+      document.getElementById('speedtest-modal').classList.add('hidden');
+      renderAll();
+      showToast(`Saved ${r.down} Mbps report to ${cafe.name}`);
+    });
+
+    document.getElementById('open-add-btn').addEventListener('click', () => {
+      document.getElementById('add-modal').classList.remove('hidden');
+    });
+    document.getElementById('close-add-btn').addEventListener('click', () => {
+      document.getElementById('add-modal').classList.add('hidden');
+    });
+    document.getElementById('add-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('add-name').value.trim();
+      const address = document.getElementById('add-address').value.trim();
+      const down = Math.max(1, Number(document.getElementById('add-down').value));
+      const up = Math.max(1, Number(document.getElementById('add-up').value));
+      const ping = Math.max(1, Number(document.getElementById('add-ping').value));
+      const wifiType = document.getElementById('add-wifi-type').value;
+      const noise = document.getElementById('add-noise').value;
+      const outlets = document.getElementById('add-outlets').checked;
+      const patio = document.getElementById('add-patio').checked;
+
+      const x = state.city === 'pb' ? Math.round(180 + Math.random() * 440) : Math.round(240 + Math.random() * 420);
+      const y = state.city === 'pb' ? Math.round(150 + Math.random() * 220) : Math.round(205 + Math.random() * 200);
+      const id = `${state.city}-user-${Date.now()}`;
+      const newCafe = {
+        id,
+        name,
+        address: `${address}, ${state.city === 'pb' ? 'San Diego, CA' : 'San Francisco, CA'}`,
+        hours: '7:00 AM – 5:00 PM',
+        x, y,
+        download: down, upload: up, ping, stability: 92,
+        wifiType,
+        passwordNote: wifiType === 'free' ? 'Free guest Wi-Fi' : (wifiType === 'password' ? 'Password on receipt' : 'Ask barista'),
+        outlets, quiet: noise === 'Quiet', patio, noise,
+        seating: patio ? 'Indoor + outdoor seating' : 'Indoor café seating',
+        lastTested: 'Just now', tests: 1,
+        hourly: [Math.round(down*1.08), Math.round(down*1.04), down, Math.round(down*0.92), Math.round(down*0.96), down, Math.round(down*1.02)],
+        reports: [{ by: 'you', when: 'Just now', down, up, ping, note: 'Added new coffee shop report.' }]
+      };
+      state.data[state.city].push(newCafe);
+      state.selectedId = id;
+      saveData();
+      e.target.reset();
+      document.getElementById('add-modal').classList.add('hidden');
+      renderAll();
+      showToast(`Added ${name} to ${CITY_META[state.city].short}!`);
+    });
+
+    document.getElementById('reset-demo-btn').addEventListener('click', () => {
+      state.data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      state.selectedId = state.city === 'pb' ? 'pb-better-buzz-east' : 'sf-reveille';
+      saveData();
+      renderAll();
+      showToast('Demo data reset');
+    });
+
+    // Close modals on backdrop click or Escape
+    ['detail-modal', 'speedtest-modal', 'add-modal'].forEach(mid => {
+      const m = document.getElementById(mid);
+      m.addEventListener('click', (e) => {
+        if (e.target === m) {
+          if (mid === 'speedtest-modal') clearInterval(window._stTimer);
+          m.classList.add('hidden');
+        }
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        clearInterval(window._stTimer);
+        ['detail-modal', 'speedtest-modal', 'add-modal'].forEach(mid => document.getElementById(mid).classList.add('hidden'));
+      }
+    });
+
+    // Theme toggle
+    (function initTheme() {
+      const saved = localStorage.getItem('pingbrew_theme');
+      if (saved === 'dark') document.documentElement.classList.add('dark');
+      else if (saved === 'light') document.documentElement.classList.add('light');
+      document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+        const root = document.documentElement;
+        const currentlyDark = root.classList.contains('dark') ||
+          (!root.classList.contains('light') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        root.classList.remove('dark', 'light');
+        root.classList.add(currentlyDark ? 'light' : 'dark');
+        localStorage.setItem('pingbrew_theme', currentlyDark ? 'light' : 'dark');
+      });
+    })();
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>
