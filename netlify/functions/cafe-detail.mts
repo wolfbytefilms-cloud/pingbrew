@@ -12,7 +12,7 @@ export default async (_req: Request, context: Context) => {
     const [cafe] = await db.sql`
       SELECT
         id, name, city, neighborhood, address, hours, lat, lng, map_x, map_y,
-        outlets, call_friendly, seating, wifi_note,
+        outlets, call_friendly, seating, wifi_access, wifi_note, is_verified_owner,
         avg_download_mbps, avg_upload_mbps, avg_ping_ms,
         check_count, has_screenshot, last_checked_at, last_checked_by_display
       FROM cafes
@@ -29,11 +29,41 @@ export default async (_req: Request, context: Context) => {
       FROM speed_checks
       WHERE cafe_id = ${id}
       ORDER BY created_at DESC
-      LIMIT 25
+      LIMIT 30
     `;
 
+    // Real time-of-day speed buckets in Pacific Time (no fake interpolation).
+    const buckets = await db.sql`
+      SELECT
+        CASE
+          WHEN EXTRACT(HOUR FROM created_at AT TIME ZONE 'America/Los_Angeles') < 11 THEN 'morning'
+          WHEN EXTRACT(HOUR FROM created_at AT TIME ZONE 'America/Los_Angeles') < 14 THEN 'midday'
+          ELSE 'afternoon'
+        END AS bucket,
+        ROUND(AVG(download_mbps)::numeric, 1) AS avg_download_mbps,
+        COUNT(*)::int AS count
+      FROM speed_checks
+      WHERE cafe_id = ${id}
+      GROUP BY 1
+    `;
+
+    const timeOfDay = {
+      morning: null as null | { avg_download_mbps: number; count: number },
+      midday: null as null | { avg_download_mbps: number; count: number },
+      afternoon: null as null | { avg_download_mbps: number; count: number },
+    };
+
+    for (const row of buckets as Array<{ bucket: string; avg_download_mbps: string | number; count: number }>) {
+      if (row.bucket === "morning" || row.bucket === "midday" || row.bucket === "afternoon") {
+        timeOfDay[row.bucket] = {
+          avg_download_mbps: Number(row.avg_download_mbps),
+          count: Number(row.count),
+        };
+      }
+    }
+
     return Response.json(
-      { cafe, checks },
+      { cafe, checks, time_of_day: timeOfDay },
       { headers: { "cache-control": "no-store" } }
     );
   } catch (err) {

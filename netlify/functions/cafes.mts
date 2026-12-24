@@ -14,7 +14,7 @@ export default async (req: Request, _context: Context) => {
         ? await db.sql`
             SELECT
               id, name, city, neighborhood, address, hours, lat, lng, map_x, map_y,
-              outlets, call_friendly, seating, wifi_note,
+              outlets, call_friendly, seating, wifi_access, wifi_note, is_verified_owner,
               avg_download_mbps, avg_upload_mbps, avg_ping_ms,
               check_count, has_screenshot, last_checked_at, last_checked_by_display
             FROM cafes
@@ -24,7 +24,7 @@ export default async (req: Request, _context: Context) => {
         : await db.sql`
             SELECT
               id, name, city, neighborhood, address, hours, lat, lng, map_x, map_y,
-              outlets, call_friendly, seating, wifi_note,
+              outlets, call_friendly, seating, wifi_access, wifi_note, is_verified_owner,
               avg_download_mbps, avg_upload_mbps, avg_ping_ms,
               check_count, has_screenshot, last_checked_at, last_checked_by_display
             FROM cafes
@@ -49,6 +49,7 @@ export default async (req: Request, _context: Context) => {
       const outlets = body.outlets ? String(body.outlets).trim().slice(0, 30) : null;
       const callFriendly = body.call_friendly ? String(body.call_friendly).trim().slice(0, 30) : null;
       const seating = body.seating ? String(body.seating).trim().slice(0, 80) : null;
+      const wifiAccess = body.wifi_access ? String(body.wifi_access).trim().slice(0, 40) : null;
       const wifiNote = body.wifi_note ? String(body.wifi_note).trim().slice(0, 140) : null;
       const lat = typeof body.lat === "number" && Number.isFinite(body.lat) ? body.lat : null;
       const lng = typeof body.lng === "number" && Number.isFinite(body.lng) ? body.lng : null;
@@ -65,15 +66,15 @@ export default async (req: Request, _context: Context) => {
       const [created] = await db.sql`
         INSERT INTO cafes (
           id, name, city, neighborhood, address, hours, lat, lng, map_x, map_y,
-          outlets, call_friendly, seating, wifi_note
+          outlets, call_friendly, seating, wifi_access, wifi_note
         )
         VALUES (
           ${id}, ${name}, ${city}, ${neighborhood}, ${address}, ${hours}, ${lat}, ${lng}, ${mapX}, ${mapY},
-          ${outlets}, ${callFriendly}, ${seating}, ${wifiNote}
+          ${outlets}, ${callFriendly}, ${seating}, ${wifiAccess}, ${wifiNote}
         )
         RETURNING
           id, name, city, neighborhood, address, hours, lat, lng, map_x, map_y,
-          outlets, call_friendly, seating, wifi_note,
+          outlets, call_friendly, seating, wifi_access, wifi_note, is_verified_owner,
           avg_download_mbps, avg_upload_mbps, avg_ping_ms,
           check_count, has_screenshot, last_checked_at, last_checked_by_display
       `;

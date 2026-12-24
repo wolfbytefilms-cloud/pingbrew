@@ -37,6 +37,7 @@ export default async (req: Request, _context: Context) => {
 
     const outlets = body.outlets ? String(body.outlets).trim().slice(0, 30) : null;
     const callFriendly = body.call_friendly ? String(body.call_friendly).trim().slice(0, 30) : null;
+    const wifiAccess = body.wifi_access ? String(body.wifi_access).trim().slice(0, 40) : null;
     const wifiNote = body.wifi_note ? String(body.wifi_note).trim().slice(0, 140) : null;
 
     let screenshotKey: string | null = null;
@@ -114,11 +115,12 @@ export default async (req: Request, _context: Context) => {
           last_checked_by_display = $7,
           outlets = COALESCE($8, outlets),
           call_friendly = COALESCE($9, call_friendly),
-          wifi_note = COALESCE($10, wifi_note)
+          wifi_access = COALESCE($10, wifi_access),
+          wifi_note = COALESCE($11, wifi_note)
         WHERE id = $1
         RETURNING
           id, name, city, neighborhood, address, hours, lat, lng, map_x, map_y,
-          outlets, call_friendly, seating, wifi_note,
+          outlets, call_friendly, seating, wifi_access, wifi_note, is_verified_owner,
           avg_download_mbps, avg_upload_mbps, avg_ping_ms,
           check_count, has_screenshot, last_checked_at, last_checked_by_display`,
         [
@@ -131,6 +133,7 @@ export default async (req: Request, _context: Context) => {
           contributorDisplay,
           outlets,
           callFriendly,
+          wifiAccess,
           wifiNote,
         ]
       );
