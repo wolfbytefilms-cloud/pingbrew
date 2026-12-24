@@ -97,12 +97,55 @@
       background: var(--surface-soft);
       font-family: inherit;
     }
+    /* Custom white-labeled editorial tile tinting (no API key needed) */
+    .leaflet-tile-pane {
+      filter: sepia(0.18) saturate(0.84) brightness(1.01) contrast(0.96);
+      transition: filter 220ms ease;
+    }
+    html.dark .leaflet-tile-pane {
+      filter: sepia(0.22) hue-rotate(-8deg) brightness(0.95) contrast(1.04);
+    }
+    /* Sleek rounded zoom controls matching brand cards */
+    .leaflet-control-zoom {
+      border: 1px solid var(--border) !important;
+      border-radius: 14px !important;
+      overflow: hidden;
+      box-shadow: var(--shadow) !important;
+      margin: 0 18px 28px 0 !important;
+    }
+    .leaflet-control-zoom a {
+      background: var(--surface) !important;
+      color: var(--ink) !important;
+      border-bottom: 1px solid var(--border) !important;
+      width: 34px !important;
+      height: 34px !important;
+      line-height: 33px !important;
+      font-size: 16px !important;
+      font-weight: 500 !important;
+    }
+    .leaflet-control-zoom a:last-child { border-bottom: none !important; }
+    .leaflet-control-zoom a:hover { background: var(--surface-soft) !important; }
     .leaflet-control-attribution {
       font-size: 10px !important;
-      background: color-mix(in srgb, var(--surface) 82%, transparent) !important;
-      color: var(--muted) !important;
+      padding: 2px 8px !important;
+      border-radius: 999px !important;
+      margin: 0 18px 8px 0 !important;
+      background: color-mix(in srgb, var(--surface) 78%, transparent) !important;
+      color: var(--subtle) !important;
+      backdrop-filter: blur(4px);
     }
-    .leaflet-control-attribution a { color: var(--muted) !important; }
+    .leaflet-control-attribution a { color: var(--subtle) !important; }
+    .cs-tooltip {
+      background: var(--surface) !important;
+      color: var(--ink) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 10px !important;
+      padding: 4px 10px !important;
+      font-size: 12px !important;
+      font-weight: 600 !important;
+      box-shadow: var(--shadow) !important;
+    }
+    .cs-tooltip::before { display: none !important; }
 
     @keyframes modalIn {
       from { opacity: 0; transform: translateY(10px) scale(0.985); }
@@ -593,7 +636,8 @@
         return;
       }
       const c = CITY_CENTERS[state.city];
-      map = L.map('map', { zoomControl: true, scrollWheelZoom: true }).setView([c.lat, c.lng], c.zoom);
+      map = L.map('map', { zoomControl: false, scrollWheelZoom: true }).setView([c.lat, c.lng], c.zoom);
+      L.control.zoom({ position: 'bottomright' }).addTo(map);
       tileLayer = L.tileLayer(tileUrl(), {
         attribution: '&copy; OpenStreetMap &copy; CARTO',
         subdomains: 'abcd',
@@ -629,17 +673,24 @@
         const m = speedMeta(c.avg_download_mbps);
         const isSelected = c.id === state.selectedId;
         const dimmed = !filteredIds.has(c.id);
-        const size = isSelected ? 36 : (c.avg_download_mbps !== null ? 30 : 22);
-        const text = c.avg_download_mbps !== null ? Math.round(Number(c.avg_download_mbps)) : '';
+        const hasSpeed = c.avg_download_mbps !== null;
+        const size = isSelected ? 36 : (hasSpeed ? 30 : 20);
+        const inner = hasSpeed
+          ? Math.round(Number(c.avg_download_mbps))
+          : `<span style="width:6px;height:6px;border-radius:999px;background:#ffffff;opacity:0.9;"></span>`;
 
         const icon = L.divIcon({
           className: '',
-          html: `<div class="cs-marker ${isSelected ? 'active' : ''}" style="width:${size}px;height:${size}px;background:${m.hex};opacity:${dimmed ? 0.25 : 1};">${text}</div>`,
+          html: `<div class="cs-marker ${isSelected ? 'active' : ''}" style="width:${size}px;height:${size}px;background:${m.hex};opacity:${dimmed ? 0.25 : 1};">${inner}</div>`,
           iconSize: [size, size],
           iconAnchor: [size / 2, size / 2],
         });
 
-        const marker = L.marker([c.lat, c.lng], { icon, title: c.name });
+        const marker = L.marker([c.lat, c.lng], { icon });
+        const tipText = hasSpeed
+          ? `${escapeHtml(c.name)} · ${Math.round(Number(c.avg_download_mbps))} Mbps`
+          : `${escapeHtml(c.name)} · Untested`;
+        marker.bindTooltip(tipText, { direction: 'top', offset: [0, -(size / 2) - 4], className: 'cs-tooltip' });
         marker.on('click', () => {
           state.selectedId = c.id;
           renderMapMarkers(filtered);
